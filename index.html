@@ -117,6 +117,25 @@ input{display:block;width:100%;margin-top:4px;font:inherit;color:var(--snow);bac
 .chat .turn .q .now{filter:drop-shadow(0 0 6px #ffd66b);font-size:1.5rem}
 .chat .m.skip{opacity:.6;font-size:.85rem;text-align:center;background:transparent}
 .chat .cin input:disabled{opacity:.55}
+.score .pod{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:10px 0 14px}
+.score .pc{flex:1;min-width:0;text-align:center}
+.score .pm{font-size:2rem}
+.score .pc.r0 .pm{font-size:2.6rem;animation:bob 1.6s ease-in-out infinite}
+.score .pn{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:2px 0 4px}
+.score .pb{border-radius:12px 12px 0 0;color:#1a1a1a;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.score .pc.r0 .pb{height:110px}.score .pc.r1 .pb{height:84px}.score .pc.r2 .pb{height:64px}
+.score .pb b{font-size:1.5rem;line-height:1.1}.score .pb small{opacity:.75}
+.score .lb{display:flex;flex-direction:column;gap:8px}
+.score .lr{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.08)}
+.score .lr.first{background:rgba(255,214,107,.2);border:2px solid var(--gold,#ffd66b)}
+.score .rk{flex:none;width:30px;height:30px;border-radius:50%;background:#fff8e7;color:#7e1020;font-weight:700;display:flex;align-items:center;justify-content:center}
+.score .lm{flex:1;min-width:0}
+.score .ln{display:flex;justify-content:space-between;gap:8px}
+.score .ln b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score .ln em{font-style:normal;font-weight:700;color:var(--gold,#ffd66b)}
+.score .lbar{height:10px;border-radius:5px;background:rgba(255,255,255,.15);margin:4px 0;overflow:hidden}
+.score .lbar i{display:block;height:100%;border-radius:5px;transition:width .8s}
+.score .lg{text-align:center;opacity:.75;font-size:.85rem;margin-top:10px}
 .chat .m.empty{text-align:center;opacity:.7}
 .chat .cin{display:flex;gap:8px;margin-top:10px}
 .chat .cin input{flex:1;min-width:0;font-size:16px;padding:10px 12px;border-radius:999px;border:2px solid var(--gold,#ffd66b);background:#0e1f17;color:#fff}
@@ -199,12 +218,17 @@ button.mode:active{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
 <main id="app"></main>
 <script>
 const W={
-"อาหาร":"ส้มตำ,ผัดไทย,หมูกระทะ,ข้าวมันไก่,ชานมไข่มุก,ทุเรียน,ต้มยำกุ้ง,ไข่เจียว,ซูชิ,พิซซ่า,บิงซู,ลูกชิ้นปิ้ง",
-"สถานที่":"ตลาดนัด,โรงพยาบาล,สนามบิน,วัด,ชายหาด,โรงหนัง,ห้องสมุด,สวนสัตว์,ร้านสะดวกซื้อ,ฟิตเนส,โรงเรียน,สวนน้ำ",
-"สัตว์":"ช้าง,แมว,ตุ๊กแก,เพนกวิน,ฉลาม,ยีราฟ,หมีแพนด้า,ยุง,จระเข้,นกแก้ว,ควาย,ปลาหมึก",
-"ของใช้":"ร่ม,พัดลม,แปรงสีฟัน,รีโมต,หมอนข้าง,ยาดม,กระจก,ตู้เย็น,หูฟัง,รองเท้าแตะ,สายชาร์จ,กรรไกร",
-"อาชีพ":"ครู,หมอฟัน,ตำรวจ,ไรเดอร์,นักบิน,เชฟ,ยูทูบเบอร์,ชาวนา,ช่างตัดผม,นักดับเพลิง,หมอดู,นักร้อง",
-"คริสต์มาส":"ซานตาคลอส,กวางเรนเดียร์,ต้นคริสต์มาส,ถุงเท้าแขวน,ของขวัญ,มนุษย์หิมะ,ขนมปังขิง,ไวน์ร้อน,ปล่องไฟ,เทียนหอม,แลกของขวัญ,ถุงมือไหมพรม"};
+"อาหาร":"ส้มตำ,ผัดไทย,หมูกระทะ,ข้าวมันไก่,ชานมไข่มุก,ทุเรียน,ต้มยำกุ้ง,ไข่เจียว,ซูชิ,พิซซ่า,บิงซู,ลูกชิ้นปิ้ง,ข้าวผัด,แกงเขียวหวาน,ต้มข่าไก่,ลาบ,น้ำพริกปลาทู,ผัดกะเพรา,ไก่ทอด,เฟรนช์ฟรายส์,แฮมเบอร์เกอร์,สเต็ก,ราเมน,ชาบู,ไอศกรีม,โดนัท,ครัวซองต์,ข้าวขาหมู,โจ๊ก,บะหมี่เกี๊ยว,ปอเปี๊ยะ,ส้มโอ,มะม่วง,แตงโม,ลำไย,ช็อกโกแลต,ป๊อปคอร์น,ข้าวโพดปิ้ง,สลัดผัก,ซุปเห็ด,ไข่ต้ม,ก๋วยเตี๋ยวเรือ,ข้าวไข่เจียว,สปาเกตตี,ไก่ย่าง,ปลาทอด",
+"สถานที่":"ตลาดนัด,โรงพยาบาล,สนามบิน,วัด,ชายหาด,โรงหนัง,ห้องสมุด,สวนสัตว์,ร้านสะดวกซื้อ,ฟิตเนส,โรงเรียน,สวนน้ำ,ห้างสรรพสินค้า,ธนาคาร,ที่ทำการไปรษณีย์,สถานีรถไฟ,ท่าเรือ,ภูเขา,น้ำตก,ป่า,ทะเลทราย,เกาะ,ตลาดน้ำ,พิพิธภัณฑ์,สวนสนุก,สนามกีฬา,ร้านกาแฟ,ร้านเสริมสวย,ร้านขายยา,ปั๊มน้ำมัน,สถานีตำรวจ,โรงแรม,รีสอร์ท,ค่ายลูกเสือ,ตลาดสด,ซุปเปอร์มาร์เก็ต,ร้านหนังสือ,โรงงาน,ฟาร์ม,ถ้ำ,สะพาน,อุโมงค์,ร้านเกม,ห้องน้ำ,สวนสาธารณะ,โรงรถ,หอพัก,ออฟฟิศ",
+"สัตว์":"ช้าง,แมว,ตุ๊กแก,เพนกวิน,ฉลาม,ยีราฟ,หมีแพนด้า,ยุง,จระเข้,นกแก้ว,ควาย,ปลาหมึก,สุนัข,ม้า,ลิง,เสือ,สิงโต,กระต่าย,หมู,ไก่,เป็ด,วัว,แพะ,กบ,งู,เต่า,ปลาโลมา,วาฬ,ปู,กุ้ง,ผีเสื้อ,ผึ้ง,มด,แมงมุม,นกฮูก,นกยูง,อูฐ,จิงโจ้,โคอาล่า,ไดโนเสาร์,หนู,ค้างคาว,ปลาทอง,แมวน้ำ,หมาป่า,กวาง",
+"ของใช้":"ร่ม,พัดลม,แปรงสีฟัน,รีโมต,หมอนข้าง,ยาดม,กระจก,ตู้เย็น,หูฟัง,รองเท้าแตะ,สายชาร์จ,กรรไกร,โทรศัพท์,นาฬิกา,แว่นตา,กระเป๋าสตางค์,กุญแจ,ไม้กวาด,ถังขยะ,หม้อหุงข้าว,ไมโครเวฟ,เครื่องซักผ้า,ไดร์เป่าผม,หวี,สบู่,ผ้าเช็ดตัว,เก้าอี้,โซฟา,เตียง,โต๊ะ,ตะเกียบ,ช้อน,แก้วน้ำ,ขวดน้ำ,ปากกา,ดินสอ,ยางลบ,ไม้บรรทัด,สมุด,ไฟฉาย,หมวกกันน็อก,ที่ชาร์จพกพา,กล้องถ่ายรูป,ลำโพง,พัดมือ",
+"อาชีพ":"ครู,หมอฟัน,ตำรวจ,ไรเดอร์,นักบิน,เชฟ,ยูทูบเบอร์,ชาวนา,ช่างตัดผม,นักดับเพลิง,หมอดู,นักร้อง,หมอ,พยาบาล,วิศวกร,ทนายความ,นักบัญชี,โปรแกรมเมอร์,นักข่าว,ช่างภาพ,จิตรกร,นักแสดง,ตำรวจจราจร,ทหาร,คนขับแท็กซี่,พนักงานส่งของ,แม่ค้า,เกษตรกร,ชาวประมง,ช่างไม้,ช่างไฟ,ช่างซ่อมรถ,บาริสต้า,บาร์เทนเดอร์,พนักงานเสิร์ฟ,แอร์โฮสเตส,นักวิทยาศาสตร์,นักกีฬา,โค้ช,พระ,นักการเมือง,ผู้พิพากษา,สัตวแพทย์,เภสัชกร,ผู้กำกับหนัง,นักเขียน",
+"คริสต์มาส":"ซานตาคลอส,กวางเรนเดียร์,ต้นคริสต์มาส,ถุงเท้าแขวน,ของขวัญ,มนุษย์หิมะ,ขนมปังขิง,ไวน์ร้อน,ปล่องไฟ,เทียนหอม,แลกของขวัญ,ถุงมือไหมพรม,เลื่อนหิมะ,ลูกบอลประดับ,ดาวบนยอดต้น,พวงหรีด,ไฟกระพริบ,การ์ดอวยพร,เพลงคริสต์มาส,ขั้วโลกเหนือ,เอลฟ์,ถุงของขวัญ,โบว์ริบบิ้น,หมวกซานต้า,ช็อกโกแลตร้อน,คุกกี้,ไก่งวงอบ,หิมะ,น้ำแข็ง,สกี,สเก็ตน้ำแข็ง,ปาร์ตี้แลกของขวัญ,ต้นสน,ระฆัง,เทวดา,โบสถ์,ปฏิทินนับถอยหลัง,เค้กฟรุตเค้ก,ลูกอมไม้เท้า,กล่องดนตรี,ผ้าพันคอ,ถุงมือ,เสื้อกันหนาว,คืนก่อนคริสต์มาส,ปั้นมนุษย์หิมะ",
+"การ์ตูน":"โดราเอมอน,ชินจัง,โคนัน,นารูโตะ,วันพีซ,ดราก้อนบอล,โปเกมอน,มิกกี้เมาส์,ทอมกับเจอร์รี่,สพันจ์บ็อบ,หมีพูห์,ซินเดอเรลลา,เอลซ่า,ไลออนคิง,ทอยสตอรี่,มินเนี่ยน,ซุปเปอร์แมน,แบทแมน,สไปเดอร์แมน,ฮัลค์,ไอรอนแมน,เซเลอร์มูน,ผ่าพิภพไททัน,ดาบพิฆาตอสูร,ลูฟี่,โซโร,ปิกาจู,หนูน้อยหมวกแดง,สโนว์ไวท์,โมอาน่า,ออลาฟ,สติทช์,บั๊กส์บันนี่,พิน็อกคิโอ,ปีเตอร์แพน,อะลาดิน,ราพันเซล,เจ้าหญิงนิทรา,เบลล์,แอเรียล",
+"หนังและซีรีส์":"ไททานิค,แฮร์รี่พอตเตอร์,อเวนเจอร์ส,สตาร์วอร์ส,หนังผี,หนังรัก,หนังตลก,หนังแอ็กชัน,ซอมบี้,ซีรีส์เกาหลี,ละครหลังข่าว,ซิทคอม,สารคดี,โรงภาพยนตร์,ตัวอย่างหนัง,ฉากจูบ,พระเอก,นางเอก,ผู้ร้าย,ตัวประกอบ,เพลงประกอบ,ผู้กำกับ,ตอนจบ,ภาคต่อ,เน็ตฟลิกซ์,ยูทูบ,ติ๊กต็อก,ไลฟ์สด,รายการเรียลลิตี้,ประกวดร้องเพลง,ข่าวภาคค่ำ,ละครย้อนยุค,ซีรีส์วาย,หนังสยองขวัญ,หนังไซไฟ,หนังสงคราม,หนังโจรสลัด,ฉากไล่ล่า,หนังตลกไทย,นักแสดงนำ",
+"กีฬา":"ฟุตบอล,บาสเกตบอล,วอลเลย์บอล,แบดมินตัน,เทนนิส,ว่ายน้ำ,วิ่งมาราธอน,มวยไทย,กอล์ฟ,ปิงปอง,ปั่นจักรยาน,โยคะ,ยกน้ำหนัก,เทควันโด,ยิมนาสติก,สเก็ตบอร์ด,สนุกเกอร์,โบว์ลิ่ง,ตะกร้อ,แฮนด์บอล,รักบี้,เบสบอล,ดำน้ำ,พายเรือ,ปีนเขา,ยิงธนู,ฟันดาบ,มวยปล้ำ,ชักเย่อ,วิ่งผลัด,กระโดดสูง,ขี่ม้า,เซิร์ฟ,หมากรุก,โอลิมปิก,ฟุตซอล,ซูโม่,ไตรกีฬา,กระโดดน้ำ,ยกเวท",
+"ของกินไทย":"ข้าวเหนียวมะม่วง,ขนมครก,ทองหยิบ,ทองหยอด,ฝอยทอง,กล้วยทอด,กล้วยบวชชี,บัวลอย,ลอดช่อง,ขนมเบื้อง,ขนมถ้วย,ขนมชั้น,ข้าวเหนียวหมูปิ้ง,ตำปูปลาร้า,ตำถาด,ก๋วยจั๊บ,ข้าวราดแกง,ผัดซีอิ๊ว,หอยทอด,ปลาเผา,แหนม,ไส้อั่ว,ขนมจีนน้ำยา,ข้าวซอย,น้ำเต้าหู้,ชาเย็น,กาแฟโบราณ,โอเลี้ยง,น้ำมะนาว,ข้าวต้ม,แกงส้ม,ฉู่ฉี่,ปลาร้า,น้ำพริกหนุ่ม,แกงฮังเล,ข้าวหลาม,เฉาก๊วย,ไข่กระทะ,หมูกรอบ,หมูยอ"
+};
 const app=document.getElementById('app');
 let s={n:4,k:1,cat:'สุ่ม',hint:'yes',time:180},g,used=[];
 const rnd=a=>a[Math.random()*a.length|0];
@@ -258,8 +282,15 @@ ${opt('hint','👀 ตัวปลอมเห็นหมวด',[['yes','เ�
 <button class="mode m3"><i>🤫</i><span>โหมดไร้เสียง ห้ามพูด<small>แอบเล่นได้ ไม่มีเสียง พิมพ์ใบ้ในแชท แล้วอ่านบันทึกวิเคราะห์ทีหลัง</small></span></button>
 <button class="mode m1"><i>📱</i><span>เล่นเครื่องเดียว<small>ส่งมือถือเวียนกัน</small></span></button>
 </div>
-<div id="lgate"></div><span class="rstline" id="rst"></span>`,false,()=>{silentMode=false;goOnline()},()=>{silentMode=true;goOnline()},start);
+<button class="alt">❓ วิธีเล่น</button>
+<div id="lgate"></div><span class="rstline" id="rst"></span>`,false,()=>{silentMode=false;goOnline()},()=>{silentMode=true;goOnline()},start,howTo);
 app.querySelectorAll('select').forEach(e=>e.onchange=()=>s[e.id]=e.value);roomStatus()}
+function howTo(){
+show(`<button class="x">กลับ</button><h1>วิธีเล่น</h1><div class="chat"><div class="ct">🎯 เป้าหมาย</div><p>ทุกคนได้ <b>คำลับ</b> เหมือนกัน ยกเว้น <b>ตัวปลอม</b> ที่ไม่รู้คำ ผลัดกันใบ้ให้เนียน แล้วโหวตจับตัวปลอมให้ได้</p></div>
+<div class="chat"><div class="ct">🎮 ขั้นตอน</div><p>1. คนหนึ่งสร้างห้อง ส่งรหัส 4 ตัวเลขให้เพื่อน<br>2. ทุกคนเลือกที่นั่ง แล้วกดเริ่ม<br>3. กดดูบทบาท ถ้าเห็นคำ แปลว่าเป็นผู้เล่นปกติ ถ้าขึ้นว่าตัวปลอม ต้องเดาคำจากที่คนอื่นใบ้<br>4. ผลัดกันใบ้คนละคำ อย่าตรงเกินจนตัวปลอมเดาได้ และอย่าคลุมเครือจนเพื่อนสงสัยว่าเป็นตัวปลอม<br>5. หมดเวลา กดโหวต เลือกคนที่สงสัย แล้วกดยืนยัน (แก้ไม่ได้)<br>6. ต้องโหวตถึง 90% ถึงเฉลยได้</p></div>
+<div class="chat"><div class="ct">🏆 แพ้ชนะ</div><p>ผู้เล่นปกติ ชนะถ้าโหวตถูกตัวปลอม<br>ตัวปลอม ชนะถ้าไม่ถูกจับได้</p></div>
+<div class="chat"><div class="ct">🤫 โหมดไร้เสียง</div><p>ไม่มีเสียง ห้ามพูด พิมพ์ใบ้ทีละคนวนกันไปในแชท หลังเฉลยมีบันทึกให้อ่านและวิเคราะห์ว่าใครพิมพ์ผิดสังเกต</p></div>
+<button>เข้าใจแล้ว</button>`,false,home,home)}
 function start(){
 const n=+s.n,k=n<6?1:+s.k,cat=s.cat==='สุ่ม'?rnd(Object.keys(W)):s.cat;
 let pool=W[cat].split(',').filter(w=>!used.includes(w));if(!pool.length){used=[];pool=W[cat].split(',')}
@@ -384,7 +415,7 @@ if(RM){if(unsub)unsub();try{RM.leave()}catch(e){}RM=null;unsub=null}
 stopClock();mode='local';view='home';bd='';
 show(`${TREE}<h1>ถูกเชิญออก</h1><p>เจ้าของห้องเชิญคุณออกจากห้อง ถ้าเป็นความเข้าใจผิด ใส่รหัสห้องเข้าใหม่ได้</p><button>กลับหน้าแรก</button>`,false,home)}
 function leave(){
-if(RM){RM.presence({in:null,name:null,round:null,rev:null,seat:null,cfg:null,vote:null});if(unsub)unsub();RM.leave();RM=null;unsub=null}
+if(RM){RM.presence({in:null,name:null,round:null,rev:null,seat:null,cfg:null,vote:null});if(unsub)unsub();RM.leave();RM=null;unsub=null;usedHist=[];scoreHist=[]}
 home()}
 function copyCode(e){const b=e.currentTarget,done=t=>{b.textContent=t;setTimeout(()=>{b.textContent='คัดลอกรหัสห้อง'},1800)};
 try{navigator.clipboard.writeText(ol.code).then(()=>done('คัดลอกแล้ว'),()=>done('คัดลอกไม่ได้ จดรหัสไว้นะ'))}catch(x){done('คัดลอกไม่ได้ จดรหัสไว้นะ')}}
@@ -437,16 +468,40 @@ if(mg){const host=amHost(),hp=hostP();
 mg.innerHTML=`<p class="sub">คนในห้อง ${j.length} คน${host?' (คุณเป็นเจ้าของห้อง กดสองครั้งเพื่อเตะออก)':''}</p>`+j.map((p,i)=>`<div class="row"><span>${esc(String(p.presence.name).slice(0,16))}${hp&&hp.peer===p.peer?' 👑':''}${p.isMe?' (คุณ)':''}${p.offline?' (หลุด)':''}</span>${host&&!p.isMe?`<button class="alt" data-k="${i}">เตะออก</button>`:''}</div>`).join('');
 mg.querySelectorAll('button').forEach(b=>{const p=j[+b.dataset.k];b.onclick=dtap('เตะออก',()=>RM.kick(p.peer))})}
 document.getElementById('pmsg').textContent=(ok?`พร้อมแล้ว ${cnt} คน`:`ต้องมีคนเลือกที่นั่งอย่างน้อย 3 คน ตอนนี้ ${cnt} คน`)+(un.length?` ยังไม่เลือกที่นั่ง ${un.length} คน ชื่อด้านบน`:'')}
+let usedHist=[],scoreHist=[];
+function scoreAll(){const m=new Map(scoreHist.map(h=>[h[0],h]));
+for(const p of peers()){const rh=p.presence.rh;if(Array.isArray(rh))for(const h of rh)if(Array.isArray(h)&&Number.isInteger(h[0])&&Array.isArray(h[2])&&Array.isArray(h[3])&&Array.isArray(h[4])&&!m.has(h[0]))m.set(h[0],h)}
+return[...m.values()].sort((a,b)=>a[0]-b[0])}
+function recordResult(d,caught){
+if(!cur||scoreHist.some(h=>h[0]===cur.id))return;
+const win=[],imp=[],all=[];
+cur.pl.forEach((x,i)=>{const f=d.fake.has(i);all.push(String(x[1]).slice(0,16));if(f)imp.push(String(x[1]).slice(0,16));let w;
+if(f)w=!caught;else{const pe=peers().find(q=>q.peer===x[0]),v=pe&&pe.presence.vote,t=v&&v.id===cur.id&&v.ok?cur.pl.findIndex(y=>y[0]===v.to):-1;w=t>=0&&d.fake.has(t)}
+if(w)win.push(String(x[1]).slice(0,16))});
+scoreHist.push([cur.id,caught?1:0,imp,win,all]);scoreHist=scoreHist.slice(-100);RM.presence({rh:scoreHist})}
+function scoreHTML(){
+const H=scoreAll();if(!H.length)return'';const T={};
+for(const h of H){for(const n of h[4]){const t=T[n]=T[n]||{n,w:0,p:0,i:0,iw:0};t.p++;if(h[3].includes(n))t.w++;if(h[2].includes(n)){t.i++;if(h[3].includes(n))t.iw++}}}
+const rows=Object.values(T).map(t=>({...t,pt:t.w*100+t.iw*50})).sort((a,b)=>b.pt-a.pt||b.w-a.w||a.p-b.p),mx=Math.max(1,rows[0].pt),C=['#ffd23f','#c9d3e0','#e39a5b'],M=['🥇','🥈','🥉'];
+const top=rows.slice(0,3),pod=[top[1],top[0],top[2]].map((t,k)=>t?{t,r:[1,0,2][k]}:null);
+return`<div class="chat score"><div class="ct">🏆 ตารางคะแนน · ผ่านมา ${H.length} รอบ</div>
+<div class="pod">${pod.map(x=>x?`<div class="pc r${x.r}"><div class="pm">${M[x.r]}</div><div class="pn">${esc(x.t.n)}</div><div class="pb" style="background:${C[x.r]}"><b>${x.t.pt}</b><small>คะแนน</small></div></div>`:'<div class="pc"></div>').join('')}</div>
+<div class="lb">${rows.map((t,i)=>`<div class="lr${i===0?' first':''}"><span class="rk">${i+1}</span><div class="lm"><div class="ln"><b>${esc(t.n)}</b><em>${t.pt}</em></div><div class="lbar"><i style="width:${Math.max(4,Math.round(t.pt*100/mx))}%;background:${C[i]||'#7fd1ae'}"></i></div><small>ชนะ ${t.w}/${t.p} รอบ${t.i?` · เป็นตัวปลอม ${t.i} ครั้ง รอด ${t.iw}`:''}</small></div></div>`).join('')}</div>
+<div class="lg">ชนะ +100 · เป็นตัวปลอมแล้วรอด +50</div></div>`}
+function histAll(){const m=new Map(usedHist.map(h=>[h[0],h]));
+for(const p of peers()){const hw=p.presence.hw;if(Array.isArray(hw))for(const h of hw)if(Array.isArray(h)&&Number.isInteger(h[0])&&typeof h[1]==='string'&&Number.isInteger(h[2])&&!m.has(h[0]))m.set(h[0],[h[0],h[1],h[2],h[3]?1:0])}
+return[...m.values()].sort((a,b)=>a[0]-b[0])}
+function usedFor(cat){const h=histAll().filter(x=>x[1]===cat);let i=h.length-1;while(i>=0&&!h[i][3])i--;return new Set(h.slice(Math.max(i,0)).map(x=>x[2]))}
 function startRound(){
 cfgApply();
 const own=seatOwners(),pl=Object.keys(own).map(Number).sort((a,b)=>a-b).map(k=>[own[k].p.peer,String(own[k].p.presence.name).slice(0,16),k]);
 if(pl.length<3){lobby();return}
 const cat=s.cat==='สุ่ม'?rnd(Object.keys(W)):s.cat,all=W[cat].split(',').map((_,i)=>i);
-let pool=all.filter(i=>!usedO.includes(cat+i));
-if(!pool.length){pool=all;usedO=usedO.filter(x=>!x.startsWith(cat))}
-const wi=rnd(pool);usedO.push(cat+wi);
+const used=usedFor(cat);let pool=all.filter(i=>!used.has(i)),rs=0;
+if(!pool.length){rs=1;const lw=histAll().filter(h=>h[1]===cat).pop();pool=all.filter(i=>!lw||lw[2]!==i);if(!pool.length)pool=all}
+const wi=rnd(pool);
 const prev=latest();
-RM.presence({round:{id:Math.max(Date.now(),(prev?prev.id:0)+1),seed:Math.random()*4294967296|0,cat,wi,k:pl.length<6?1:+s.k,h:s.hint==='yes'?1:0,t:+s.time||0,sil:silentMode?1:0,pl}})}
+RM.presence({round:{id:Math.max(Date.now(),(prev?prev.id:0)+1),seed:Math.random()*4294967296|0,cat,wi,k:pl.length<6?1:+s.k,h:s.hint==='yes'?1:0,t:+s.time||0,sil:silentMode?1:0,rs,pl}})}
 let tm=null,t0=0,autoRev=false,myVote=null;
 function myNo(){const mp=meP();if(!cur||!cur.pl||!mp)return 0;const i=cur.pl.findIndex(x=>x[0]===mp.peer);return i<0?0:cur.pl[i][2]}
 function rtag(){const n=myNo();return n?`<div class="rtag"><span>คุณคือคนที่ <b>${n}</b> ${av(n)}</span></div>`:''}
@@ -480,7 +535,8 @@ if(shown===0)voteProgress()}}
 function adopt(r){
 cur=r;shown=0;peek=false;autoRev=false;myVote=null;myLocked=false;confirming=false;myMsgs=[];chatDraft='';lastK=-1;skipDone=-1;turnStart=Date.now();t0=Date.now();view='game';
 SIL=!!r.sil;applySil();
-RM.presence({round:r,vote:null,rev:null,msgs:null});
+if(!usedHist.some(h=>h[0]===r.id))usedHist.push([r.id,r.cat,r.wi,r.rs?1:0]);usedHist=usedHist.slice(-200);
+RM.presence({round:r,vote:null,rev:null,msgs:null,hw:usedHist});
 renderRole(true);startClock();
 const st=revStage();if(st>0){shown=st;stopClock();renderReveal()}}
 function renderRole(pop){
@@ -631,10 +687,11 @@ draw();cdTm=setInterval(()=>{n--;if(n>0){draw();return}clearInterval(cdTm);cdTm=
 if(shown===1){
 const c=tally(),rows=cur.pl.map((x,i)=>({i,s:x[2],n:x[1],v:c[x[0]],f:d.fake.has(i)})).sort((a,b)=>b.v-a.v),top=rows[0].v,any=top>0;
 const caught=any&&rows.some(r=>r.f&&r.v===top);
+recordResult(d,caught);
 const fakes=rows.filter(r=>r.f).map(r=>r.s+'. '+esc(r.n)).join(' และ ');
 show(`${rtag()}<p>${any?'ผลโหวต':'ไม่มีการโหวต'}</p><div class="card">${any?`<div class="tally">${rows.map((r,ri)=>`<div style="animation-delay:${ri*.3}s"><span>${av(r.s)} ${r.s}. ${esc(r.n)}${r.f?' 🎭':''}${(voters[cur.pl[r.i][0]]||[]).length?`<br><small>โหวตโดย ${(voters[cur.pl[r.i][0]]).map(esc).join(', ')}</small>`:''}</span><b>${r.v} โหวต</b></div>`).join('')}</div>`:''}<p>ตัวปลอมคือ</p><div class="big bad">${fakes}</div></div><p class="big ${caught?'':'bad'}" style="font-size:1.5rem">${any?(caught?'🎉 จับตัวปลอมได้':'😈 ตัวปลอมรอดไปได้'):''}</p>${myResult(d,caught)}<button>เปิดคำลับ</button>${logHTML(d)}`,true,()=>RM.presence({rev:{id:cur.id,st:2}}));logWire(d);setTimeout(()=>{if(document.querySelector('.res.win')){confetti(['🎉','⭐','🎄','🎁','❄️']);sfx('win')}else if(document.querySelector('.res.lose'))sfx('lose')},900)}
 else{
-show(`${rtag()}<p>คำลับคือ</p><div class="card"><div class="big">${d.word}</div></div><button>เล่นอีกรอบ</button><button class="alt">กลับห้องรอ</button>${logHTML(d)}`,true,startRound,()=>lobby());logWire(d)}}
+show(`${rtag()}<p>คำลับคือ</p><div class="card"><div class="big">${d.word}</div></div><button>เล่นอีกรอบ</button><button class="alt">กลับห้องรอ</button>${scoreHTML()}${logHTML(d)}`,true,startRound,()=>lobby());logWire(d)}}
 
 /* ===== โหมดรหัสรอบ: ไม่ต้องล็อคอิน ไม่ต้องต่อเน็ตตอนเล่น =====
    รหัสรอบ 8 ตัวบรรจุ seed หมวด คำ จำนวนคน และจำนวนตัวปลอม ทุกเครื่องคำนวณบทบาทของที่นั่งตัวเองจากรหัสเดียวกัน */
