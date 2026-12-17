@@ -81,6 +81,29 @@ input{display:block;width:100%;margin-top:4px;font:inherit;color:var(--snow);bac
 .bd{margin-left:auto;padding:5px 14px;border-radius:999px;background:rgba(2,11,7,.85);border:1px solid var(--gold);color:var(--snow);font:600 .95rem var(--body);letter-spacing:.05em;white-space:nowrap;text-shadow:none}
 .tally{display:grid;gap:6px;margin:6px 0 12px}
 .tally div{display:flex;justify-content:space-between;gap:12px;padding:6px 14px;border-radius:12px;background:rgba(255,214,107,.1);color:var(--snow)}
+.res{margin:12px 0;padding:14px;border-radius:18px;text-align:center;border:3px solid}
+.res .rt{font-size:1.8rem;font-weight:700}
+.res .rq{margin-top:8px;font-size:1.05rem}
+.res.win{background:rgba(53,224,122,.18);border-color:#35e07a}
+.res.lose{background:rgba(255,68,85,.16);border-color:#ff6b78}
+.cd{font-size:7rem!important;animation:cdp .85s ease-out infinite}
+@keyframes cdp{0%{transform:scale(.4);opacity:0}40%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+.tally>div{animation:rowin .45s both}
+@keyframes rowin{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+.res{animation:resin .6s .9s both}
+.res.lose{animation:resin .6s .9s both,wob .6s 1.5s}
+@keyframes resin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes wob{0%,100%{transform:rotate(0)}20%{transform:rotate(-3deg)}40%{transform:rotate(3deg)}60%{transform:rotate(-2deg)}80%{transform:rotate(2deg)}}
+.cf{position:fixed;top:-40px;z-index:99;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(112vh) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){.cd,.tally>div,.res,.res.lose{animation:none}}
+.card.flip{animation:flip .6s}
+@keyframes flip{0%{transform:perspective(600px) rotateY(90deg);opacity:0}100%{transform:perspective(600px) rotateY(0);opacity:1}}
+.clk.hot{color:#ff6b78;animation:hot .5s infinite alternate;font-weight:700}
+@keyframes hot{from{transform:scale(1)}to{transform:scale(1.18)}}
+.mode:hover i,.mode:active i{display:inline-block;animation:wig .5s}
+@keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg) scale(1.2)}75%{transform:rotate(14deg) scale(1.2)}}
+@media(prefers-reduced-motion:reduce){.card.flip,.clk.hot,.mode i{animation:none!important}}
 .votes{display:grid;gap:10px;margin-top:14px}
 .trn{margin:14px 0 6px;text-align:center}
 .trn b{font-size:1.5em;color:var(--gold)}
@@ -211,9 +234,8 @@ ${opt('hint','👀 ตัวปลอมเห็นหมวด',[['yes','เ�
 <div class="modes">
 <button class="mode m2"><i>🏠</i><span>ห้องออนไลน์ 4 ตัวเลข<small>ใส่รหัสห้อง เลือกที่นั่งเอง เห็นสีแดงทันที</small></span></button>
 <button class="mode m1"><i>📱</i><span>เล่นเครื่องเดียว<small>ส่งมือถือเวียนกัน</small></span></button>
-<button class="mode m3"><i>🔑</i><span>แบบใช้รหัสห้องไม่ต้องใช้เน็ตกลาง<small>สำรองไว้ ที่นั่งไม่ล็อคอัตโนมัติ</small></span></button>
 </div>
-<div id="lgate"></div><span class="rstline" id="rst"></span>`,false,goOnline,start,goCode);
+<div id="lgate"></div><span class="rstline" id="rst"></span>`,false,goOnline,start);
 app.querySelectorAll('select').forEach(e=>e.onchange=()=>s[e.id]=e.value);roomStatus()}
 function start(){
 const n=+s.n,k=n<6?1:+s.k,cat=s.cat==='สุ่ม'?rnd(Object.keys(W)):s.cat;
@@ -404,7 +426,7 @@ const prev=latest();
 RM.presence({round:{id:Math.max(Date.now(),(prev?prev.id:0)+1),seed:Math.random()*4294967296|0,cat,wi,k:pl.length<6?1:+s.k,h:s.hint==='yes'?1:0,t:+s.time||0,pl}})}
 let tm=null,t0=0,autoRev=false,myVote=null;
 function myNo(){const mp=meP();if(!cur||!cur.pl||!mp)return 0;const i=cur.pl.findIndex(x=>x[0]===mp.peer);return i<0?0:cur.pl[i][2]}
-function rtag(){const n=myNo();return n?`<div class="rtag"><span>คุณคือคนที่ <b>${n}</b></span></div>`:''}
+function rtag(){const n=myNo();return n?`<div class="rtag"><span>คุณคือคนที่ <b>${n}</b> ${av(n)}</span></div>`:''}
 const timeUp=()=>!cur||!cur.t||(Date.now()-t0)/1000>=cur.t;
 const remain=()=>cur&&cur.t?Math.max(0,Math.ceil(cur.t-(Date.now()-t0)/1000)):0;
 const mmss=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
@@ -412,7 +434,7 @@ function stopClock(){if(tm){clearInterval(tm);tm=null}}
 function startClock(){stopClock();tm=setInterval(clockTick,500);clockTick()}
 function clockTick(){
 if(view!=='game'||shown>0){stopClock();return}
-const up=timeUp(),c=document.getElementById('clk');
+const up=timeUp(),c=document.getElementById('clk'),rm=remain();if(c&&cur.t&&!up&&rm<=10){c.classList.add('hot');if(window._lt!==rm){window._lt=rm;sfx('tick')}}
 if(c)c.textContent=cur.t?(up?'หมดเวลาแล้ว':'เหลือเวลา '+mmss(remain())):'ไม่จับเวลา';
 const bv=document.getElementById('bv'),br=document.getElementById('br');
 if(up&&cur.t){app.querySelectorAll('.votes button').forEach(b=>b.disabled=true);const vn=document.getElementById('vn');if(vn)vn.textContent='หมดเวลาโหวตแล้ว คะแนนที่โหวตไว้จะถูกนับ'}
@@ -444,21 +466,23 @@ const body=spec?`<p>รอบนี้เริ่มไปแล้วและ
 show(`<button class="x">กลับห้องรอ</button>${rtag()}<p class="clk" id="clk"></p><p>${spec?'คุณไม่ได้อยู่ในรอบนี้':`คุณคือผู้เล่นคนที่ <b>${r.pl[i][2]}</b> (${esc(r.pl[i][1])}) รอบนี้เล่น ${r.pl.length} คน`}</p><div class="card">${body}</div><p>คนเริ่มใบ้ก่อน: ${r.pl[d.first][2]}. ${esc(r.pl[d.first][1])}</p>
 <button ${spec?'hidden':''}>${peek?'ซ่อนบทบาท':'ดูบทบาทของฉัน'}</button><button id="bv" ${spec?'hidden':''}>โหวตจับตัวปลอม</button><button class="alt" id="br" disabled>เฉลยผลโหวต</button><div class="trn" id="trn"></div><p class="sub" id="rn"></p>`,
 !!pop,dtap('กลับห้องรอ',()=>{stopClock();lobby()}),()=>{peek=!peek;renderRole(false)},renderVote,dtap('เฉลยผลโหวต',()=>{if(!document.getElementById('br').disabled)RM.presence({rev:{id:cur.id,st:1}})}));
+if(peek){const c=app.querySelector('.card');if(c)c.classList.add('flip');sfx(f?'bad':'reveal')}
 clockTick()}
 let myLocked=false,confirming=false;
 function isLocked(){const mp=meP(),v=mp&&mp.presence.vote;return myLocked||!!(v&&v.id===cur.id&&v.ok)}
 function renderVote(){
 const mp=meP(),me=mp?mp.peer:'',lk=isLocked(),pick=cur.pl.find(x=>x[0]===myVote),up=!!cur.t&&timeUp();
 const dis=lk||confirming||up;
-show(`<button class="x">กลับไปหน้าบทบาท</button>${rtag()}<h1>โหวตจับตัวปลอม</h1><p class="clk" id="clk"></p><p class="sub" id="vn">${lk?'คุณโหวตแล้ว เปลี่ยนใจไม่ได้':'แตะเลือกชื่อ แล้วกดยืนยันโหวต ยืนยันแล้วยกเลิกหรือแก้ไม่ได้'}</p><div class="votes">${cur.pl.map((x,i)=>[x,i]).filter(([x])=>x[0]!==me).map(([x,i])=>`<button data-p="${esc(x[0])}" class="${myVote===x[0]?'sel':''}" ${dis?'disabled':''}>${x[2]}. ${esc(x[1])}</button>`).join('')}</div>
+show(`<button class="x">กลับไปหน้าบทบาท</button>${rtag()}<h1>โหวตจับตัวปลอม</h1><p class="clk" id="clk"></p><p class="sub" id="vn">${lk?'คุณโหวตแล้ว เปลี่ยนใจไม่ได้':'แตะเลือกชื่อ แล้วกดยืนยันโหวต ยืนยันแล้วยกเลิกหรือแก้ไม่ได้'}</p><div class="votes">${cur.pl.map((x,i)=>[x,i]).filter(([x])=>x[0]!==me).map(([x,i])=>`<button data-p="${esc(x[0])}" class="${myVote===x[0]?'sel':''}" ${dis?'disabled':''}>${av(x[2])} ${x[2]}. ${esc(x[1])}</button>`).join('')}</div>
 ${lk?`<p>✅ คุณโหวต ${pick?esc(pick[2]+'. '+pick[1]):''} แล้ว รอคนอื่นโหวต</p>`:confirming?`<div class="card"><p>⚠️ ยืนยันโหวต <b>${pick?esc(pick[2]+'. '+pick[1]):''}</b> ใช่ไหม<br>กดแล้วยกเลิกหรือเปลี่ยนไม่ได้อีก</p></div><button id="ok">ยืนยัน โหวตเลย</button><button class="alt" id="no">ย้อนกลับ</button>`:`<button id="cf" ${myVote&&!up?'':'disabled'}>ยืนยันโหวต</button>`}
-<div class="trn" id="trn"></div><p id="vp"></p><p class="sub">ต้องมีคนโหวตอย่างน้อย 90% และหมดเวลา ถึงจะเฉลยได้</p>`,false,()=>{confirming=false;renderRole(false)});
+<div class="trn" id="trn"></div><p id="vp"></p><button class="alt" id="br2" disabled>เฉลยผลโหวต</button>`,false,()=>{confirming=false;renderRole(false)});
 app.querySelectorAll('.votes button').forEach(b=>b.onclick=()=>{
 if(dis)return;myVote=b.dataset.p;
 app.querySelectorAll('.votes button').forEach(x=>x.classList.toggle('sel',x===b));const c=document.getElementById('cf');if(c)c.disabled=false});
 const cf=document.getElementById('cf'),ok=document.getElementById('ok'),no=document.getElementById('no');
 if(cf)cf.onclick=()=>{if(myVote&&!(cur.t&&timeUp())){confirming=true;renderVote()}};
 if(no)no.onclick=()=>{confirming=false;renderVote()};
+const b2=document.getElementById('br2');if(b2)b2.onclick=dtap('เฉลยผลโหวต',()=>{if(!b2.disabled)RM.presence({rev:{id:cur.id,st:1}})});
 if(ok)ok.onclick=()=>{if(cur.t&&timeUp()){confirming=false;renderVote();return}myLocked=true;confirming=false;RM.presence({vote:{id:cur.id,to:myVote,ok:1}});renderVote()};
 clockTick();voteProgress()}
 function trainUpdate(v,t,need){
@@ -469,7 +493,7 @@ el.innerHTML='<div><b id="trp"></b></div><div class="trk"><div class="zone"><div
 document.getElementById('trp').textContent='โหวตแล้ว '+pct+'%';
 document.getElementById('trt').style.left='calc(150px + (100% - 150px) * '+go/100+')';
 document.getElementById('cas').classList.toggle('arr',go>=100);
-document.getElementById('trs').textContent=`${v} จาก ${t} คน · ซานต้าถึงปราสาท (90%) ถึงจะเฉลยได้`}
+document.getElementById('trs').textContent=`${v} จาก ${t} คน · ซานต้าถึงปราสาท (90%) ถึงจะเฉลยได้ (หัวห้องเฉลยเองได้หลังหมดเวลา)`}
 function voteProgress(){
 if(!cur||!RM||view!=='game'||shown>0)return;
 const ids=new Set(cur.pl.map(x=>x[0])),here=peers().filter(p=>ids.has(p.peer));
@@ -477,23 +501,57 @@ const voted=here.filter(p=>{const v=p.presence.vote;return v&&v.id===cur.id&&v.o
 const here2=here.filter(p=>!p.offline||voted.includes(p));
 const el=document.getElementById('vp');
 const need=Math.ceil(here2.length*0.9),enough=here2.length>0&&voted.length>=need;
-if(el)el.textContent=`โหวตแล้ว ${voted.length} จาก ${here2.length} คน (ต้องอย่างน้อย ${need})`;
+if(el)el.textContent='';
 trainUpdate(voted.length,here2.length,need);
-const rn=document.getElementById('rn');if(rn)rn.textContent=`โหวตแล้ว ${voted.length} จาก ${here2.length} คน ต้องอย่างน้อย 90% (${need} คน) และหมดเวลา ถึงจะเฉลยได้`;
-const br=document.getElementById('br');if(br)br.disabled=!(timeUp()&&enough);
+const rn=document.getElementById('rn');const hn=enough?'ครบ 90% แล้ว เฉลยได้เมื่อหมดเวลา':(amHost()?'โหวตยังไม่ถึง 90% แต่คุณเป็นหัวห้อง กดเฉลยได้หลังหมดเวลา':'ถ้ามีคนไม่โหวต รอหัวห้องกดเฉลย');
+if(rn)rn.textContent=hn;
+const can=timeUp()&&(enough||amHost());['br','br2'].forEach(k=>{const b=document.getElementById(k);if(b)b.disabled=!can});
 if(here2.length&&voted.length===here2.length&&!autoRev){autoRev=true;RM.presence({rev:{id:cur.id,st:1}})}}
 function tally(){
 voters={};const ids=new Set(cur.pl.map(x=>x[0])),c={};cur.pl.forEach(x=>c[x[0]]=0);
 for(const p of peers()){if(!ids.has(p.peer))continue;const v=p.presence.vote;if(v&&v.id===cur.id&&v.ok&&ids.has(v.to)&&v.to!==p.peer){c[v.to]++;(voters[v.to]=voters[v.to]||[]).push(String(p.presence.name).slice(0,10))}}
 return c}
 let voters={};
+const QUOTES=['แพ้บ้างไม่เป็นไร รอบหน้าค่อยเอาคืน 💪','คนเก่งไม่ใช่คนที่ไม่เคยแพ้ แต่คือคนที่ลุกขึ้นมาเล่นใหม่','ความพ่ายแพ้คือครูที่ดีที่สุด ✨','วันนี้อาจไม่ใช่วันของเรา แต่ยังมีรอบใหม่เสมอ','แพ้ไม่ว่า ขอให้ได้หัวเราะด้วยกัน 😄','ซานต้ายังพลาดส่งของขวัญได้เลย เราก็พลาดได้ 🎅','เกมนี้แพ้ได้ แต่มิตรภาพห้ามแพ้ ❤️','ตัวปลอมเขาเนียนเกินไปเอง ไม่ใช่เราไม่เก่งนะ 😉'];
+const WINQ=['เยี่ยมมาก! 🎉','สมกับเป็นนักสืบตัวจริง 🕵️','เก่งมาก ฉลองกันเลย 🎄'];
+function myResult(d,caught){
+const mp=meP(),mi=mp?cur.pl.findIndex(x=>x[0]===mp.peer):-1;if(mi<0)return'';
+const isF=d.fake.has(mi);let win,why;
+if(isF){win=!caught;why=win?'ไม่มีใครจับคุณได้':'คุณถูกจับได้'}
+else{const mv=mp.presence.vote,t=mv&&mv.id===cur.id&&mv.ok?cur.pl.findIndex(x=>x[0]===mv.to):-1;win=t>=0&&d.fake.has(t);why=t<0?'คุณไม่ได้โหวต':win?'คุณเดาถูก':'คุณเดาผิด'}
+const k=Math.abs((cur.seed|0)+mi);
+return`<div class="res ${win?'win':'lose'}"><div class="rt">${win?'🏆 คุณชนะ!':'💔 คุณแพ้'}</div><div>${isF?'คุณคือตัวปลอม':'คุณเป็นผู้เล่นปกติ'} · ${why}</div><div class="rq">${win?WINQ[k%WINQ.length]:QUOTES[k%QUOTES.length]}</div></div>`}
+const AV=['🎅','🦌','⛄','🎄','🎁','🔔','⭐','🍪','🧦','🕯️','🦃','🐧'],av=n=>AV[(n-1+12)%12];
+let snd=true,AC=null;try{snd=localStorage.getItem('snd')!=='0'}catch(e){}
+function tone(f,t0,d,type,v){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+t0;o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}
+function sfx(k){if(!snd)return;try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+if(k==='tap')tone(720,0,.07,'triangle',.08);
+else if(k==='tick')tone(1000,0,.05,'square',.04);
+else if(k==='drum'){tone(90,0,.25,'triangle',.3);tone(60,.02,.3,'sine',.3)}
+else if(k==='reveal'){tone(523,0,.12,'sine',.12);tone(784,.1,.2,'sine',.12)}
+else if(k==='bad'){tone(196,0,.18,'sawtooth',.08);tone(147,.15,.3,'sawtooth',.08)}
+else if(k==='win')[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.12,.22,'triangle',.14));
+else if(k==='lose')[330,294,262,196].forEach((f,i)=>tone(f,i*.28,.36,'sawtooth',.07))}catch(e){}}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button:not(#sndb)'))sfx('tap')},true);
+(function(){const b=document.createElement('button');b.id='sndb';b.textContent=snd?'🔊':'🔇';b.setAttribute('aria-label','เปิดปิดเสียง');
+b.style.cssText='position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:98;width:46px;height:46px;border-radius:50%;padding:0;margin:0;font-size:22px;box-shadow:0 3px 0 #5c0a17,0 6px 14px rgba(0,0,0,.4)';
+b.onclick=()=>{snd=!snd;b.textContent=snd?'🔊':'🔇';try{localStorage.setItem('snd',snd?'1':'0')}catch(e){}if(snd)sfx('reveal')};document.body.appendChild(b)})();
+let cdDone=0,cdTm=null;
+function confetti(list){const f=document.createDocumentFragment();
+for(let i=0;i<46;i++){const e=document.createElement('span');e.className='cf';e.textContent=list[i%list.length];
+e.style.cssText=`left:${Math.random()*100}vw;font-size:${18+Math.random()*20}px;animation-duration:${2.4+Math.random()*2}s;animation-delay:${Math.random()*.8}s`;f.appendChild(e)}
+document.body.appendChild(f);setTimeout(()=>document.querySelectorAll('.cf').forEach(x=>x.remove()),5200)}
 function renderReveal(){
 const d=derive(cur);
+if(shown===1&&cdDone!==cur.id&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+if(cdTm)clearInterval(cdTm);let n=3;
+const draw=()=>{show(`${rtag()}<p>กำลังเปิดผลโหวต...</p><div class="big cd" id="cd">${n}</div><p>🥁 ลุ้นๆๆ</p>`,false);sfx('drum')};
+draw();cdTm=setInterval(()=>{n--;if(n>0){draw();return}clearInterval(cdTm);cdTm=null;cdDone=cur.id;if(shown===1)renderReveal()},850);return}
 if(shown===1){
 const c=tally(),rows=cur.pl.map((x,i)=>({i,s:x[2],n:x[1],v:c[x[0]],f:d.fake.has(i)})).sort((a,b)=>b.v-a.v),top=rows[0].v,any=top>0;
 const caught=any&&rows.some(r=>r.f&&r.v===top);
 const fakes=rows.filter(r=>r.f).map(r=>r.s+'. '+esc(r.n)).join(' และ ');
-show(`${rtag()}<p>${any?'ผลโหวต':'ไม่มีการโหวต'}</p><div class="card">${any?`<div class="tally">${rows.map(r=>`<div><span>${r.s}. ${esc(r.n)}${r.f?' 🎭':''}${(voters[cur.pl[r.i][0]]||[]).length?`<br><small>โหวตโดย ${(voters[cur.pl[r.i][0]]).map(esc).join(', ')}</small>`:''}</span><b>${r.v} โหวต</b></div>`).join('')}</div>`:''}<p>ตัวปลอมคือ</p><div class="big bad">${fakes}</div></div><p class="big ${caught?'':'bad'}" style="font-size:1.5rem">${any?(caught?'🎉 จับตัวปลอมได้':'😈 ตัวปลอมรอดไปได้'):''}</p><p>ถ้าถูกจับได้ ตัวปลอมยังมีโอกาสทายคำลับ 1 ครั้ง ทายถูกก็ชนะ</p><button>เปิดคำลับ</button>`,true,()=>RM.presence({rev:{id:cur.id,st:2}}))}
+show(`${rtag()}<p>${any?'ผลโหวต':'ไม่มีการโหวต'}</p><div class="card">${any?`<div class="tally">${rows.map((r,ri)=>`<div style="animation-delay:${ri*.3}s"><span>${av(r.s)} ${r.s}. ${esc(r.n)}${r.f?' 🎭':''}${(voters[cur.pl[r.i][0]]||[]).length?`<br><small>โหวตโดย ${(voters[cur.pl[r.i][0]]).map(esc).join(', ')}</small>`:''}</span><b>${r.v} โหวต</b></div>`).join('')}</div>`:''}<p>ตัวปลอมคือ</p><div class="big bad">${fakes}</div></div><p class="big ${caught?'':'bad'}" style="font-size:1.5rem">${any?(caught?'🎉 จับตัวปลอมได้':'😈 ตัวปลอมรอดไปได้'):''}</p>${myResult(d,caught)}<button>เปิดคำลับ</button>`,true,()=>RM.presence({rev:{id:cur.id,st:2}}));setTimeout(()=>{if(document.querySelector('.res.win')){confetti(['🎉','⭐','🎄','🎁','❄️']);sfx('win')}else if(document.querySelector('.res.lose'))sfx('lose')},900)}
 else{
 show(`${rtag()}<p>คำลับคือ</p><div class="card"><div class="big">${d.word}</div></div><button>เล่นอีกรอบ</button><button class="alt">กลับห้องรอ</button>`,true,startRound,()=>lobby())}}
 
