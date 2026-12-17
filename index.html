@@ -387,8 +387,8 @@ if(view!=='game'||shown>0){stopClock();return}
 const up=timeUp(),c=document.getElementById('clk');
 if(c)c.textContent=cur.t?(up?'หมดเวลาแล้ว':'เหลือเวลา '+mmss(remain())):'ไม่จับเวลา';
 const bv=document.getElementById('bv'),br=document.getElementById('br');
-if(bv)bv.disabled=!up;if(br)br.disabled=!up;
-if(up)voteProgress()}
+if(up&&cur.t){app.querySelectorAll('.votes button').forEach(b=>b.disabled=true);const vn=document.getElementById('vn');if(vn)vn.textContent='หมดเวลาโหวตแล้ว คะแนนที่โหวตไว้จะถูกนับ'}
+voteProgress()}
 function dedupe(){
 const mp=meP();if(!mp)return;
 const same=n=>joined().filter(p=>!p.isMe&&p.presence.name===n);
@@ -404,7 +404,7 @@ const r=latest();if(r&&r.id>cur.id){adopt(r);return}
 const st=revStage();if(st>shown){shown=st;stopClock();renderReveal();return}
 if(shown===0)voteProgress()}}
 function adopt(r){
-cur=r;shown=0;peek=false;autoRev=false;myVote=null;t0=Date.now();view='game';
+cur=r;shown=0;peek=false;autoRev=false;myVote=null;myLocked=false;confirming=false;t0=Date.now();view='game';
 RM.presence({round:r,vote:null,rev:null});
 renderRole(true);startClock();
 const st=revStage();if(st>0){shown=st;stopClock();renderReveal()}}
@@ -414,27 +414,39 @@ const body=spec?`<p>รอบนี้เริ่มไปแล้วและ
 :peek?(f?`<div class="big bad">คุณคือตัวปลอม</div><p>${r.h?'หมวด: '+r.cat:'ไม่มีคำใบ้ ฟังคนอื่นให้ดี'}</p>`:`<p>หมวด: ${r.cat}</p><div class="big">${d.word}</div>`)
 :`<p>อย่าให้คนข้างๆ เห็นจอ แล้วกดดูบทบาท</p><div class="big">?</div>`;
 show(`<button class="x">กลับห้องรอ</button>${rtag()}<p class="clk" id="clk"></p><p>${spec?'คุณไม่ได้อยู่ในรอบนี้':`คุณคือผู้เล่นคนที่ <b>${r.pl[i][2]}</b> (${esc(r.pl[i][1])}) รอบนี้เล่น ${r.pl.length} คน`}</p><div class="card">${body}</div><p>คนเริ่มใบ้ก่อน: ${r.pl[d.first][2]}. ${esc(r.pl[d.first][1])}</p>
-<button ${spec?'hidden':''}>${peek?'ซ่อนบทบาท':'ดูบทบาทของฉัน'}</button><button id="bv" ${spec||!up?'hidden':''}>โหวตจับตัวปลอม</button><button class="alt" id="br" ${up?'':'disabled'}>เฉลยเลย ไม่รอโหวต</button>`,
-!!pop,dtap('กลับห้องรอ',()=>{stopClock();lobby()}),()=>{peek=!peek;renderRole(false)},renderVote,dtap('เฉลยเลย ไม่รอโหวต',()=>RM.presence({rev:{id:cur.id,st:1}})));
+<button ${spec?'hidden':''}>${peek?'ซ่อนบทบาท':'ดูบทบาทของฉัน'}</button><button id="bv" ${spec?'hidden':''}>โหวตจับตัวปลอม</button><button class="alt" id="br" disabled>เฉลยผลโหวต</button><p class="sub" id="rn"></p>`,
+!!pop,dtap('กลับห้องรอ',()=>{stopClock();lobby()}),()=>{peek=!peek;renderRole(false)},renderVote,dtap('เฉลยผลโหวต',()=>{if(!document.getElementById('br').disabled)RM.presence({rev:{id:cur.id,st:1}})}));
 clockTick()}
+let myLocked=false,confirming=false;
+function isLocked(){const mp=meP(),v=mp&&mp.presence.vote;return myLocked||!!(v&&v.id===cur.id&&v.ok)}
 function renderVote(){
-const mp=meP(),me=mp?mp.peer:'';
-show(`<button class="x">กลับไปหน้าบทบาท</button>${rtag()}<h1>โหวตจับตัวปลอม</h1><p class="sub">แตะชื่อคนที่คิดว่าเป็นตัวปลอม เปลี่ยนใจได้จนกว่าจะเฉลย</p><div class="votes">${cur.pl.map((x,i)=>[x,i]).filter(([x])=>x[0]!==me).map(([x,i])=>`<button data-p="${esc(x[0])}" class="${myVote===x[0]?'sel':''}">${x[2]}. ${esc(x[1])}</button>`).join('')}</div><p id="vp"></p>`,false,()=>renderRole(false));
+const mp=meP(),me=mp?mp.peer:'',lk=isLocked(),pick=cur.pl.find(x=>x[0]===myVote),up=!!cur.t&&timeUp();
+const dis=lk||confirming||up;
+show(`<button class="x">กลับไปหน้าบทบาท</button>${rtag()}<h1>โหวตจับตัวปลอม</h1><p class="clk" id="clk"></p><p class="sub" id="vn">${lk?'คุณโหวตแล้ว เปลี่ยนใจไม่ได้':'แตะเลือกชื่อ แล้วกดยืนยันโหวต ยืนยันแล้วยกเลิกหรือแก้ไม่ได้'}</p><div class="votes">${cur.pl.map((x,i)=>[x,i]).filter(([x])=>x[0]!==me).map(([x,i])=>`<button data-p="${esc(x[0])}" class="${myVote===x[0]?'sel':''}" ${dis?'disabled':''}>${x[2]}. ${esc(x[1])}</button>`).join('')}</div>
+${lk?`<p>✅ คุณโหวต ${pick?esc(pick[2]+'. '+pick[1]):''} แล้ว รอคนอื่นโหวต</p>`:confirming?`<div class="card"><p>⚠️ ยืนยันโหวต <b>${pick?esc(pick[2]+'. '+pick[1]):''}</b> ใช่ไหม<br>กดแล้วยกเลิกหรือเปลี่ยนไม่ได้อีก</p></div><button id="ok">ยืนยัน โหวตเลย</button><button class="alt" id="no">ย้อนกลับ</button>`:`<button id="cf" ${myVote&&!up?'':'disabled'}>ยืนยันโหวต</button>`}
+<p id="vp"></p><p class="sub">ต้องมีคนโหวตอย่างน้อย 90% และหมดเวลา ถึงจะเฉลยได้</p>`,false,()=>{confirming=false;renderRole(false)});
 app.querySelectorAll('.votes button').forEach(b=>b.onclick=()=>{
-myVote=b.dataset.p;RM.presence({vote:{id:cur.id,to:myVote}});
-app.querySelectorAll('.votes button').forEach(x=>x.classList.toggle('sel',x===b));voteProgress()});
-voteProgress()}
+if(dis)return;myVote=b.dataset.p;
+app.querySelectorAll('.votes button').forEach(x=>x.classList.toggle('sel',x===b));const c=document.getElementById('cf');if(c)c.disabled=false});
+const cf=document.getElementById('cf'),ok=document.getElementById('ok'),no=document.getElementById('no');
+if(cf)cf.onclick=()=>{if(myVote&&!(cur.t&&timeUp())){confirming=true;renderVote()}};
+if(no)no.onclick=()=>{confirming=false;renderVote()};
+if(ok)ok.onclick=()=>{if(cur.t&&timeUp()){confirming=false;renderVote();return}myLocked=true;confirming=false;RM.presence({vote:{id:cur.id,to:myVote,ok:1}});renderVote()};
+clockTick();voteProgress()}
 function voteProgress(){
 if(!cur||!RM||view!=='game'||shown>0)return;
 const ids=new Set(cur.pl.map(x=>x[0])),here=peers().filter(p=>ids.has(p.peer));
-const voted=here.filter(p=>{const v=p.presence.vote;return v&&v.id===cur.id&&ids.has(v.to)&&v.to!==p.peer});
+const voted=here.filter(p=>{const v=p.presence.vote;return v&&v.id===cur.id&&v.ok&&ids.has(v.to)&&v.to!==p.peer});
 const here2=here.filter(p=>!p.offline||voted.includes(p));
 const el=document.getElementById('vp');
-if(el)el.textContent=`โหวตแล้ว ${voted.length} จาก ${here2.length} คน`;
-if(timeUp()&&here2.length&&voted.length===here2.length&&!autoRev){autoRev=true;RM.presence({rev:{id:cur.id,st:1}})}}
+const need=Math.ceil(here2.length*0.9),enough=here2.length>0&&voted.length>=need;
+if(el)el.textContent=`โหวตแล้ว ${voted.length} จาก ${here2.length} คน (ต้องอย่างน้อย ${need})`;
+const rn=document.getElementById('rn');if(rn)rn.textContent=`โหวตแล้ว ${voted.length} จาก ${here2.length} คน ต้องอย่างน้อย 90% (${need} คน) และหมดเวลา ถึงจะเฉลยได้`;
+const br=document.getElementById('br');if(br)br.disabled=!(timeUp()&&enough);
+if(here2.length&&voted.length===here2.length&&!autoRev){autoRev=true;RM.presence({rev:{id:cur.id,st:1}})}}
 function tally(){
 voters={};const ids=new Set(cur.pl.map(x=>x[0])),c={};cur.pl.forEach(x=>c[x[0]]=0);
-for(const p of peers()){if(!ids.has(p.peer))continue;const v=p.presence.vote;if(v&&v.id===cur.id&&ids.has(v.to)&&v.to!==p.peer){c[v.to]++;(voters[v.to]=voters[v.to]||[]).push(String(p.presence.name).slice(0,10))}}
+for(const p of peers()){if(!ids.has(p.peer))continue;const v=p.presence.vote;if(v&&v.id===cur.id&&v.ok&&ids.has(v.to)&&v.to!==p.peer){c[v.to]++;(voters[v.to]=voters[v.to]||[]).push(String(p.presence.name).slice(0,10))}}
 return c}
 let voters={};
 function renderReveal(){
