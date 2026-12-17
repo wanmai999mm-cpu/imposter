@@ -104,6 +104,28 @@ input{display:block;width:100%;margin-top:4px;font:inherit;color:var(--snow);bac
 .mode:hover i,.mode:active i{display:inline-block;animation:wig .5s}
 @keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg) scale(1.2)}75%{transform:rotate(14deg) scale(1.2)}}
 @media(prefers-reduced-motion:reduce){.card.flip,.clk.hot,.mode i{animation:none!important}}
+.chat{margin:16px 0;padding:12px;border-radius:18px;border:2px solid var(--gold,#ffd66b);background:rgba(0,0,0,.28);text-align:left}
+.chat .ct{font-weight:700;margin-bottom:8px;text-align:center}
+.chat .cl{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch}
+.chat .cl.tall{max-height:320px;margin-top:10px}
+.chat .m{padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.1);font-size:.95rem;word-break:break-word}
+.chat .m.me{background:rgba(53,224,122,.2)}
+.chat .m b{display:block;font-size:.8rem;opacity:.85}
+.chat .turn{margin-bottom:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.1);text-align:center;font-size:.95rem}
+.chat .turn.mine{background:rgba(255,214,107,.25);border:2px solid var(--gold,#ffd66b);animation:hot .7s infinite alternate}
+.chat .turn .q{margin-top:4px;font-size:1.2rem;letter-spacing:2px}
+.chat .turn .q .now{filter:drop-shadow(0 0 6px #ffd66b);font-size:1.5rem}
+.chat .m.skip{opacity:.6;font-size:.85rem;text-align:center;background:transparent}
+.chat .cin input:disabled{opacity:.55}
+.chat .m.empty{text-align:center;opacity:.7}
+.chat .cin{display:flex;gap:8px;margin-top:10px}
+.chat .cin input{flex:1;min-width:0;font-size:16px;padding:10px 12px;border-radius:999px;border:2px solid var(--gold,#ffd66b);background:#0e1f17;color:#fff}
+.chat .cin button{width:auto;margin:0;padding:10px 18px}
+.chat .st{display:grid;grid-template-columns:1fr;gap:2px;margin:6px 0}
+.chat .st .bar{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}
+.chat .st .bar i{display:block;height:100%;background:var(--gold,#ffd66b)}
+.chat .st small{opacity:.8}
+.chat .lnk{display:block;margin-top:10px;text-align:center;text-decoration:underline;cursor:pointer}
 .votes{display:grid;gap:10px;margin-top:14px}
 .trn{margin:14px 0 6px;text-align:center}
 .trn b{font-size:1.5em;color:var(--gold)}
@@ -233,9 +255,10 @@ ${opt('hint','👀 ตัวปลอมเห็นหมวด',[['yes','เ�
 </div>
 <div class="modes">
 <button class="mode m2"><i>🏠</i><span>ห้องออนไลน์ 4 ตัวเลข<small>ใส่รหัสห้อง เลือกที่นั่งเอง เห็นสีแดงทันที</small></span></button>
+<button class="mode m3"><i>🤫</i><span>โหมดไร้เสียง ห้ามพูด<small>แอบเล่นได้ ไม่มีเสียง พิมพ์ใบ้ในแชท แล้วอ่านบันทึกวิเคราะห์ทีหลัง</small></span></button>
 <button class="mode m1"><i>📱</i><span>เล่นเครื่องเดียว<small>ส่งมือถือเวียนกัน</small></span></button>
 </div>
-<div id="lgate"></div><span class="rstline" id="rst"></span>`,false,goOnline,start);
+<div id="lgate"></div><span class="rstline" id="rst"></span>`,false,()=>{silentMode=false;goOnline()},()=>{silentMode=true;goOnline()},start);
 app.querySelectorAll('select').forEach(e=>e.onchange=()=>s[e.id]=e.value);roomStatus()}
 function start(){
 const n=+s.n,k=n<6?1:+s.k,cat=s.cat==='สุ่ม'?rnd(Object.keys(W)):s.cat;
@@ -423,7 +446,7 @@ let pool=all.filter(i=>!usedO.includes(cat+i));
 if(!pool.length){pool=all;usedO=usedO.filter(x=>!x.startsWith(cat))}
 const wi=rnd(pool);usedO.push(cat+wi);
 const prev=latest();
-RM.presence({round:{id:Math.max(Date.now(),(prev?prev.id:0)+1),seed:Math.random()*4294967296|0,cat,wi,k:pl.length<6?1:+s.k,h:s.hint==='yes'?1:0,t:+s.time||0,pl}})}
+RM.presence({round:{id:Math.max(Date.now(),(prev?prev.id:0)+1),seed:Math.random()*4294967296|0,cat,wi,k:pl.length<6?1:+s.k,h:s.hint==='yes'?1:0,t:+s.time||0,sil:silentMode?1:0,pl}})}
 let tm=null,t0=0,autoRev=false,myVote=null;
 function myNo(){const mp=meP();if(!cur||!cur.pl||!mp)return 0;const i=cur.pl.findIndex(x=>x[0]===mp.peer);return i<0?0:cur.pl[i][2]}
 function rtag(){const n=myNo();return n?`<div class="rtag"><span>คุณคือคนที่ <b>${n}</b> ${av(n)}</span></div>`:''}
@@ -450,12 +473,14 @@ function sync(){
 if(mode!=='online'||!RM)return;
 if(view==='lobby'){lobbyUpdate();if(!settling){const r=latest();if(r&&r.id>cur.id)adopt(r)}return}
 if(view==='game'){
+chatRefresh();
 const r=latest();if(r&&r.id>cur.id){adopt(r);return}
 const st=revStage();if(st>shown){shown=st;stopClock();renderReveal();return}
 if(shown===0)voteProgress()}}
 function adopt(r){
-cur=r;shown=0;peek=false;autoRev=false;myVote=null;myLocked=false;confirming=false;t0=Date.now();view='game';
-RM.presence({round:r,vote:null,rev:null});
+cur=r;shown=0;peek=false;autoRev=false;myVote=null;myLocked=false;confirming=false;myMsgs=[];chatDraft='';lastK=-1;skipDone=-1;turnStart=Date.now();t0=Date.now();view='game';
+SIL=!!r.sil;applySil();
+RM.presence({round:r,vote:null,rev:null,msgs:null});
 renderRole(true);startClock();
 const st=revStage();if(st>0){shown=st;stopClock();renderReveal()}}
 function renderRole(pop){
@@ -464,9 +489,10 @@ const body=spec?`<p>รอบนี้เริ่มไปแล้วและ
 :peek?(f?`<div class="big bad">คุณคือตัวปลอม</div><p>${r.h?'หมวด: '+r.cat:'ไม่มีคำใบ้ ฟังคนอื่นให้ดี'}</p>`:`<p>หมวด: ${r.cat}</p><div class="big">${d.word}</div>`)
 :`<p>อย่าให้คนข้างๆ เห็นจอ แล้วกดดูบทบาท</p><div class="big">?</div>`;
 show(`<button class="x">กลับห้องรอ</button>${rtag()}<p class="clk" id="clk"></p><p>${spec?'คุณไม่ได้อยู่ในรอบนี้':`คุณคือผู้เล่นคนที่ <b>${r.pl[i][2]}</b> (${esc(r.pl[i][1])}) รอบนี้เล่น ${r.pl.length} คน`}</p><div class="card">${body}</div><p>คนเริ่มใบ้ก่อน: ${r.pl[d.first][2]}. ${esc(r.pl[d.first][1])}</p>
-<button ${spec?'hidden':''}>${peek?'ซ่อนบทบาท':'ดูบทบาทของฉัน'}</button><button id="bv" ${spec?'hidden':''}>โหวตจับตัวปลอม</button><button class="alt" id="br" disabled>เฉลยผลโหวต</button><div class="trn" id="trn"></div><p class="sub" id="rn"></p>`,
+<button ${spec?'hidden':''}>${peek?'ซ่อนบทบาท':'ดูบทบาทของฉัน'}</button><button id="bv" ${spec?'hidden':''}>โหวตจับตัวปลอม</button><button class="alt" id="br" disabled>เฉลยผลโหวต</button><div class="trn" id="trn"></div><p class="sub" id="rn"></p>${chatHTML()}`,
 !!pop,dtap('กลับห้องรอ',()=>{stopClock();lobby()}),()=>{peek=!peek;renderRole(false)},renderVote,dtap('เฉลยผลโหวต',()=>{if(!document.getElementById('br').disabled)RM.presence({rev:{id:cur.id,st:1}})}));
 if(peek){const c=app.querySelector('.card');if(c)c.classList.add('flip');sfx(f?'bad':'reveal')}
+chatWire();
 clockTick()}
 let myLocked=false,confirming=false;
 function isLocked(){const mp=meP(),v=mp&&mp.presence.vote;return myLocked||!!(v&&v.id===cur.id&&v.ok)}
@@ -475,7 +501,7 @@ const mp=meP(),me=mp?mp.peer:'',lk=isLocked(),pick=cur.pl.find(x=>x[0]===myVote)
 const dis=lk||confirming||up;
 show(`<button class="x">กลับไปหน้าบทบาท</button>${rtag()}<h1>โหวตจับตัวปลอม</h1><p class="clk" id="clk"></p><p class="sub" id="vn">${lk?'คุณโหวตแล้ว เปลี่ยนใจไม่ได้':'แตะเลือกชื่อ แล้วกดยืนยันโหวต ยืนยันแล้วยกเลิกหรือแก้ไม่ได้'}</p><div class="votes">${cur.pl.map((x,i)=>[x,i]).filter(([x])=>x[0]!==me).map(([x,i])=>`<button data-p="${esc(x[0])}" class="${myVote===x[0]?'sel':''}" ${dis?'disabled':''}>${av(x[2])} ${x[2]}. ${esc(x[1])}</button>`).join('')}</div>
 ${lk?`<p>✅ คุณโหวต ${pick?esc(pick[2]+'. '+pick[1]):''} แล้ว รอคนอื่นโหวต</p>`:confirming?`<div class="card"><p>⚠️ ยืนยันโหวต <b>${pick?esc(pick[2]+'. '+pick[1]):''}</b> ใช่ไหม<br>กดแล้วยกเลิกหรือเปลี่ยนไม่ได้อีก</p></div><button id="ok">ยืนยัน โหวตเลย</button><button class="alt" id="no">ย้อนกลับ</button>`:`<button id="cf" ${myVote&&!up?'':'disabled'}>ยืนยันโหวต</button>`}
-<div class="trn" id="trn"></div><p id="vp"></p><button class="alt" id="br2" disabled>เฉลยผลโหวต</button>`,false,()=>{confirming=false;renderRole(false)});
+<div class="trn" id="trn"></div><p id="vp"></p><button class="alt" id="br2" disabled>เฉลยผลโหวต</button>${chatHTML()}`,false,()=>{confirming=false;renderRole(false)});
 app.querySelectorAll('.votes button').forEach(b=>b.onclick=()=>{
 if(dis)return;myVote=b.dataset.p;
 app.querySelectorAll('.votes button').forEach(x=>x.classList.toggle('sel',x===b));const c=document.getElementById('cf');if(c)c.disabled=false});
@@ -484,7 +510,7 @@ if(cf)cf.onclick=()=>{if(myVote&&!(cur.t&&timeUp())){confirming=true;renderVote(
 if(no)no.onclick=()=>{confirming=false;renderVote()};
 const b2=document.getElementById('br2');if(b2)b2.onclick=dtap('เฉลยผลโหวต',()=>{if(!b2.disabled)RM.presence({rev:{id:cur.id,st:1}})});
 if(ok)ok.onclick=()=>{if(cur.t&&timeUp()){confirming=false;renderVote();return}myLocked=true;confirming=false;RM.presence({vote:{id:cur.id,to:myVote,ok:1}});renderVote()};
-clockTick();voteProgress()}
+chatWire();clockTick();voteProgress()}
 function trainUpdate(v,t,need){
 const el=document.getElementById('trn');if(!el)return;
 const pct=t?Math.round(v*100/t):0,go=Math.min(100,need?v*100/need:0);
@@ -524,7 +550,7 @@ return`<div class="res ${win?'win':'lose'}"><div class="rt">${win?'🏆 คุ�
 const AV=['🎅','🦌','⛄','🎄','🎁','🔔','⭐','🍪','🧦','🕯️','🦃','🐧'],av=n=>AV[(n-1+12)%12];
 let snd=true,AC=null;try{snd=localStorage.getItem('snd')!=='0'}catch(e){}
 function tone(f,t0,d,type,v){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+t0;o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}
-function sfx(k){if(!snd)return;try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+function sfx(k){if(!snd||SIL)return;try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
 if(k==='tap')tone(720,0,.07,'triangle',.08);
 else if(k==='tick')tone(1000,0,.05,'square',.04);
 else if(k==='drum'){tone(90,0,.25,'triangle',.3);tone(60,.02,.3,'sine',.3)}
@@ -536,6 +562,61 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('but
 (function(){const b=document.createElement('button');b.id='sndb';b.textContent=snd?'🔊':'🔇';b.setAttribute('aria-label','เปิดปิดเสียง');
 b.style.cssText='position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:98;width:46px;height:46px;border-radius:50%;padding:0;margin:0;font-size:22px;box-shadow:0 3px 0 #5c0a17,0 6px 14px rgba(0,0,0,.4)';
 b.onclick=()=>{snd=!snd;b.textContent=snd?'🔊':'🔇';try{localStorage.setItem('snd',snd?'1':'0')}catch(e){}if(snd)sfx('reveal')};document.body.appendChild(b)})();
+let SIL=false,silentMode=false,myMsgs=[],chatDraft='',lastSend=0;
+function applySil(){const b=document.getElementById('sndb');if(b)b.style.display=SIL?'none':''}
+const TURN=30;let lastK=-1,turnStart=0,skipDone=-1,chatTm=null;
+function allMsgs(){
+if(!cur)return[];const ids=new Map(cur.pl.map(x=>[x[0],x])),out=[];
+for(const p of peers()){if(!ids.has(p.peer))continue;const m=p.presence.msgs;
+if(m&&m.id===cur.id&&Array.isArray(m.l))for(const e of m.l){if(!Array.isArray(e)||typeof e[1]!=='string')continue;
+const sk=e[2]===1,who=sk&&ids.has(e[3])?e[3]:p.peer,pl=ids.get(who);if(!pl)continue;
+out.push({peer:who,seat:pl[2],name:pl[1],ts:+e[0]||0,text:e[1].slice(0,120),skip:sk})}}
+return out.sort((a,b)=>a.ts-b.ts)}
+function turnInfo(){
+const d=derive(cur),n=cur.pl.length,k=allMsgs().length,idx=(d.first+k)%n,pl=cur.pl[idx];
+return{k,n,idx,peer:pl[0],seat:pl[2],name:pl[1],round:Math.floor(k/n)+1,order:Array.from({length:n},(_,i)=>cur.pl[(d.first+k+i)%n])}}
+function sendEntry(e){myMsgs.push(e);myMsgs=myMsgs.slice(-150);RM.presence({msgs:{id:cur.id,l:myMsgs}})}
+function chatHTML(){
+if(!SIL||!cur)return'';const mp=meP();if(!mp||!cur.pl.some(x=>x[0]===mp.peer))return'';
+return`<div class="chat"><div class="ct">🤫 แชทใบ้ ห้ามพูด พิมพ์ทีละคนวนกันไป</div><div class="turn" id="turn"></div><div class="cl" id="cl"></div><div class="cin"><input id="ci" maxlength="120" autocomplete="off" placeholder="" value="${esc(chatDraft)}"><button id="cs">ส่ง</button></div><span class="lnk" id="cskip" hidden></span></div>`}
+function chatRefresh(){
+const el=document.getElementById('cl');if(!el||!cur)return;const mp=meP();
+const ms=allMsgs(),h=ms.map(m=>m.skip?`<div class="m skip">⏭ ข้ามตา ${av(m.seat)} ${m.seat}. ${esc(m.name)}</div>`:`<div class="m${mp&&m.peer===mp.peer?' me':''}"><b>${av(m.seat)} ${m.seat}. ${esc(m.name)}</b><span>${esc(m.text)}</span></div>`).join('')||'<div class="m empty">ยังไม่มีใครส่งคำใบ้ รอตาของตัวเองแล้วพิมพ์ได้เลย</div>';
+if(el.dataset.h!==h){el.dataset.h=h;const bot=el.scrollTop+el.clientHeight>=el.scrollHeight-30;el.innerHTML=h;if(bot)el.scrollTop=el.scrollHeight}
+const ti=turnInfo();if(ti.k!==lastK){lastK=ti.k;turnStart=Date.now()}
+const up=!!cur.t&&timeUp(),mine=!!mp&&ti.peer===mp.peer&&!up;
+const tn=document.getElementById('turn'),ci=document.getElementById('ci'),cs=document.getElementById('cs'),sk=document.getElementById('cskip');
+if(tn){const left=Math.max(0,TURN-Math.floor((Date.now()-turnStart)/1000));
+tn.className='turn'+(mine?' mine':'');
+tn.innerHTML=up?'⏰ หมดเวลาใบ้แล้ว ไปโหวตได้เลย':`<div>รอบที่ ${ti.round} · ตาของ <b>${av(ti.seat)} ${ti.seat}. ${esc(ti.name)}</b>${mine?' (คุณ!)':''} · เหลือ ${left} วิ</div><div class="q">${ti.order.slice(0,8).map((x,i)=>`<span class="${i?'':'now'}">${av(x[2])}</span>`).join('')}</div>`}
+if(ci){ci.disabled=!mine;ci.placeholder=up?'หมดเวลาใบ้แล้ว':mine?'ตาคุณ! พิมพ์คำใบ้ 1 ประโยค':'รอตาของคุณ...'}
+if(cs)cs.disabled=!mine;
+if(sk){const show=!up&&!mine&&amHost();sk.hidden=!show;if(show&&!sk.dataset.arm)sk.textContent='⏭ ข้ามตาของคนนี้ (หัวห้อง)'}}
+function chatTick(){
+if(!SIL||!cur||view!=='game'||shown>0||!document.getElementById('turn')){if(chatTm){clearInterval(chatTm);chatTm=null}return}
+chatRefresh();const mp=meP(),ti=turnInfo(),el=(Date.now()-turnStart)/1000;if(!mp||(cur.t&&timeUp()))return;
+const sp=peers().find(p=>p.peer===ti.peer),off=sp&&sp.offline;
+if(skipDone!==ti.k){
+if(ti.peer===mp.peer&&el>=TURN){skipDone=ti.k;sendEntry([Date.now(),'หมดเวลา',1,mp.peer])}
+else if(amHost()&&ti.peer!==mp.peer&&((off&&el>=8)||el>=TURN+6)){skipDone=ti.k;sendEntry([Date.now(),'ข้ามตา',1,ti.peer])}}}
+function chatWire(){
+const ci=document.getElementById('ci'),cs=document.getElementById('cs');if(!ci||!cs)return;
+const send=()=>{const v=ci.value.trim(),mp=meP();if(!v||!mp||Date.now()-lastSend<500)return;
+if(turnInfo().peer!==mp.peer||(cur.t&&timeUp()))return;lastSend=Date.now();
+sendEntry([Date.now(),v.slice(0,120)]);ci.value='';chatDraft='';chatRefresh()};
+cs.onclick=send;ci.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}};ci.oninput=()=>chatDraft=ci.value;
+const sk=document.getElementById('cskip');if(sk)sk.onclick=()=>{if(sk.dataset.arm){clearTimeout(+sk.dataset.arm);delete sk.dataset.arm;const ti=turnInfo();if(skipDone!==ti.k){skipDone=ti.k;sendEntry([Date.now(),'ข้ามตา',1,ti.peer])}chatRefresh();return}
+sk.textContent='แตะอีกครั้งเพื่อยืนยันข้ามตา';sk.dataset.arm=setTimeout(()=>{delete sk.dataset.arm;chatRefresh()},3000)};
+lastK=-1;chatRefresh();if(chatTm)clearInterval(chatTm);chatTm=setInterval(chatTick,1000)}
+function logHTML(d){
+if(!SIL||!cur)return'';const ms=allMsgs(),real=ms.filter(m=>!m.skip);
+const rows=cur.pl.map((x,i)=>{const mm=real.filter(m=>m.peer===x[0]),n=mm.length,avg=n?Math.round(mm.reduce((a,m)=>a+m.text.length,0)/n):0,sk=ms.filter(m=>m.skip&&m.peer===x[0]).length;return{x,f:d.fake.has(i),n,avg,sk}});
+const mx=Math.max(1,...rows.map(r=>r.n)),fk=m=>{const i=cur.pl.findIndex(x=>x[0]===m.peer);return i>=0&&d.fake.has(i)};
+return`<div class="chat log"><div class="ct">📜 บันทึกการใบ้ ไว้อ่านและวิเคราะห์</div>${rows.map(r=>`<div class="st"><span>${av(r.x[2])} ${r.x[2]}. ${esc(r.x[1])}${r.f?' 🎭':''}</span><span class="bar"><i style="width:${Math.round(r.n*100/mx)}%"></i></span><small>${r.n} ข้อความ · เฉลี่ย ${r.avg} ตัวอักษร${r.sk?` · ข้ามตา ${r.sk} ครั้ง`:''}</small></div>`).join('')}<div class="cl tall">${ms.map(m=>m.skip?`<div class="m skip">⏭ ข้ามตา ${av(m.seat)} ${m.seat}. ${esc(m.name)}</div>`:`<div class="m"><b>${av(m.seat)} ${m.seat}. ${esc(m.name)}${fk(m)?' 🎭':''}</b><span>${esc(m.text)}</span></div>`).join('')||'<div class="m empty">ไม่มีข้อความในรอบนี้</div>'}</div><span class="lnk" id="cplog">📋 คัดลอกบันทึกทั้งหมด</span></div>`}
+function logWire(d){const b=document.getElementById('cplog');if(!b)return;
+b.onclick=()=>{const t=allMsgs().filter(m=>!m.skip).map(m=>{const i=cur.pl.findIndex(x=>x[0]===m.peer);return`${m.seat}. ${m.name}${d.fake.has(i)?' (ตัวปลอม)':''}: ${m.text}`}).join('\n');
+const done=x=>{b.textContent=x;setTimeout(()=>b.textContent='📋 คัดลอกบันทึกทั้งหมด',1800)};
+try{navigator.clipboard.writeText('คำลับ: '+d.word+'\n'+t).then(()=>done('คัดลอกแล้ว ✓'),()=>done('คัดลอกไม่ได้'))}catch(e){done('คัดลอกไม่ได้')}}}
 let cdDone=0,cdTm=null;
 function confetti(list){const f=document.createDocumentFragment();
 for(let i=0;i<46;i++){const e=document.createElement('span');e.className='cf';e.textContent=list[i%list.length];
@@ -551,9 +632,9 @@ if(shown===1){
 const c=tally(),rows=cur.pl.map((x,i)=>({i,s:x[2],n:x[1],v:c[x[0]],f:d.fake.has(i)})).sort((a,b)=>b.v-a.v),top=rows[0].v,any=top>0;
 const caught=any&&rows.some(r=>r.f&&r.v===top);
 const fakes=rows.filter(r=>r.f).map(r=>r.s+'. '+esc(r.n)).join(' และ ');
-show(`${rtag()}<p>${any?'ผลโหวต':'ไม่มีการโหวต'}</p><div class="card">${any?`<div class="tally">${rows.map((r,ri)=>`<div style="animation-delay:${ri*.3}s"><span>${av(r.s)} ${r.s}. ${esc(r.n)}${r.f?' 🎭':''}${(voters[cur.pl[r.i][0]]||[]).length?`<br><small>โหวตโดย ${(voters[cur.pl[r.i][0]]).map(esc).join(', ')}</small>`:''}</span><b>${r.v} โหวต</b></div>`).join('')}</div>`:''}<p>ตัวปลอมคือ</p><div class="big bad">${fakes}</div></div><p class="big ${caught?'':'bad'}" style="font-size:1.5rem">${any?(caught?'🎉 จับตัวปลอมได้':'😈 ตัวปลอมรอดไปได้'):''}</p>${myResult(d,caught)}<button>เปิดคำลับ</button>`,true,()=>RM.presence({rev:{id:cur.id,st:2}}));setTimeout(()=>{if(document.querySelector('.res.win')){confetti(['🎉','⭐','🎄','🎁','❄️']);sfx('win')}else if(document.querySelector('.res.lose'))sfx('lose')},900)}
+show(`${rtag()}<p>${any?'ผลโหวต':'ไม่มีการโหวต'}</p><div class="card">${any?`<div class="tally">${rows.map((r,ri)=>`<div style="animation-delay:${ri*.3}s"><span>${av(r.s)} ${r.s}. ${esc(r.n)}${r.f?' 🎭':''}${(voters[cur.pl[r.i][0]]||[]).length?`<br><small>โหวตโดย ${(voters[cur.pl[r.i][0]]).map(esc).join(', ')}</small>`:''}</span><b>${r.v} โหวต</b></div>`).join('')}</div>`:''}<p>ตัวปลอมคือ</p><div class="big bad">${fakes}</div></div><p class="big ${caught?'':'bad'}" style="font-size:1.5rem">${any?(caught?'🎉 จับตัวปลอมได้':'😈 ตัวปลอมรอดไปได้'):''}</p>${myResult(d,caught)}<button>เปิดคำลับ</button>${logHTML(d)}`,true,()=>RM.presence({rev:{id:cur.id,st:2}}));logWire(d);setTimeout(()=>{if(document.querySelector('.res.win')){confetti(['🎉','⭐','🎄','🎁','❄️']);sfx('win')}else if(document.querySelector('.res.lose'))sfx('lose')},900)}
 else{
-show(`${rtag()}<p>คำลับคือ</p><div class="card"><div class="big">${d.word}</div></div><button>เล่นอีกรอบ</button><button class="alt">กลับห้องรอ</button>`,true,startRound,()=>lobby())}}
+show(`${rtag()}<p>คำลับคือ</p><div class="card"><div class="big">${d.word}</div></div><button>เล่นอีกรอบ</button><button class="alt">กลับห้องรอ</button>${logHTML(d)}`,true,startRound,()=>lobby());logWire(d)}}
 
 /* ===== โหมดรหัสรอบ: ไม่ต้องล็อคอิน ไม่ต้องต่อเน็ตตอนเล่น =====
    รหัสรอบ 8 ตัวบรรจุ seed หมวด คำ จำนวนคน และจำนวนตัวปลอม ทุกเครื่องคำนวณบทบาทของที่นั่งตัวเองจากรหัสเดียวกัน */
