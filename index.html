@@ -136,6 +136,8 @@ input{display:block;width:100%;margin-top:4px;font:inherit;color:var(--snow);bac
 .score .lbar{height:10px;border-radius:5px;background:rgba(255,255,255,.15);margin:4px 0;overflow:hidden}
 .score .lbar i{display:block;height:100%;border-radius:5px;transition:width .8s}
 .score .lg{text-align:center;opacity:.75;font-size:.85rem;margin-top:10px}
+.botbox{margin:14px 0;padding:10px;border:2px dashed rgba(255,255,255,.4);border-radius:16px;text-align:center}
+.botbox .lnk{display:inline-block;margin:4px 10px;text-decoration:underline;cursor:pointer;font-weight:700}
 .chat .m.empty{text-align:center;opacity:.7}
 .chat .cin{display:flex;gap:8px;margin-top:10px}
 .chat .cin input{flex:1;min-width:0;font-size:16px;padding:10px 12px;border-radius:999px;border:2px solid var(--gold,#ffd66b);background:#0e1f17;color:#fff}
@@ -347,7 +349,7 @@ const TS=()=>firebase.database.ServerValue.TIMESTAMP;
 return{connected:()=>conn,async join(code){
 const me='p'+Math.random().toString(36).slice(2,9)+Date.now().toString(36);
 const base=db.ref('rooms/'+code+'/peers'),mine=base.child(me),kref=db.ref('rooms/'+code+'/kicks');
-let all={},kicks={},subs=[],kfn=[],state={},left=false,last=0,kicked=false;
+let all={},kicks={},subs=[],kfn=[],state={},left=false,last=0,kicked=false;const bots={};
 const gone=id=>!!kicks[id]||(all[id]&&typeof all[id].off==='number'&&Date.now()+offset-all[id].off>TTL);
 const list=()=>Object.keys(all).sort().filter(id=>id===me||!gone(id)).map(id=>({peer:id,isMe:id===me,sameTab:id===me,offline:typeof(all[id]||{}).off==='number',kind:'viewer',guest:false,presence:all[id]||{}}));
 const assert=()=>{if(left||kicked||!Object.keys(state).length||!conn)return;const n=Date.now();if(n-last<800)return;last=n;mine.onDisconnect().update({off:TS()});mine.set(state)};
@@ -357,11 +359,14 @@ const kl=kref.on('value',sn=>{kicks=sn.val()||{};if(kicks[me]&&!kicked&&!left){k
 const vis=()=>{if(!document.hidden)assert()};
 document.addEventListener('visibilitychange',vis);
 mine.onDisconnect().update({off:TS()});
-return{peers:list,me,onPeers(fn){subs.push(fn);return()=>{subs=subs.filter(x=>x!==fn)}},
+return{peers:list,me,addBot(name){const id='bot'+Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-3),st={name:String(name).slice(0,16),in:true,jt:Date.now()},rf=base.child(id);bots[id]=st;rf.onDisconnect().remove();rf.set(st);return id},
+botSet(id,patch){const st=bots[id];if(!st)return;for(const k in patch){if(patch[k]===null||patch[k]===undefined)delete st[k];else st[k]=patch[k]}base.child(id).set(st)},
+botRemove(id){if(!bots[id])return;delete bots[id];base.child(id).remove()},
+onPeers(fn){subs.push(fn);return()=>{subs=subs.filter(x=>x!==fn)}},
 onKicked(fn){kfn.push(fn)},kick(id){if(id&&id!==me)kref.child(id).set(true)},
 presence(patch){if(kicked)return;for(const k in patch){if(patch[k]===null||patch[k]===undefined)delete state[k];else state[k]=patch[k]}
 mine.onDisconnect().update({off:TS()});mine.set(state)},
-leave(){left=true;state={};subs=[];kfn=[];document.removeEventListener('visibilitychange',vis);const i=heals.indexOf(assert);if(i>=0)heals.splice(i,1);base.off('value',lis);kref.off('value',kl);mine.onDisconnect().cancel();mine.remove()}}}}}
+leave(){left=true;state={};subs=[];kfn=[];document.removeEventListener('visibilitychange',vis);const i=heals.indexOf(assert);if(i>=0)heals.splice(i,1);base.off('value',lis);kref.off('value',kl);mine.onDisconnect().cancel();mine.remove();for(const id of Object.keys(bots)){base.child(id).remove();delete bots[id]}}}}}}
 const roomP=(async()=>{try{firebase.initializeApp(window.FIREBASE_CONFIG);R=makeRoom(firebase.database())}catch(e){R=null}
 return R})();
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -411,11 +416,11 @@ cur=null;settling=true;
 setTimeout(()=>{cur=latest()||{id:0};settling=false;dedupe();sync()},2500);
 lobby()}
 function kickedOut(){
-if(RM){if(unsub)unsub();try{RM.leave()}catch(e){}RM=null;unsub=null}
+if(RM){if(unsub)unsub();try{RM.leave()}catch(e){}RM=null;unsub=null;myBots=[]}
 stopClock();mode='local';view='home';bd='';
 show(`${TREE}<h1>ถูกเชิญออก</h1><p>เจ้าของห้องเชิญคุณออกจากห้อง ถ้าเป็นความเข้าใจผิด ใส่รหัสห้องเข้าใหม่ได้</p><button>กลับหน้าแรก</button>`,false,home)}
 function leave(){
-if(RM){RM.presence({in:null,name:null,round:null,rev:null,seat:null,cfg:null,vote:null});if(unsub)unsub();RM.leave();RM=null;unsub=null;usedHist=[];scoreHist=[]}
+if(RM){RM.presence({in:null,name:null,round:null,rev:null,seat:null,cfg:null,vote:null});if(unsub)unsub();RM.leave();RM=null;unsub=null;usedHist=[];scoreHist=[];myBots=[]}
 home()}
 function copyCode(e){const b=e.currentTarget,done=t=>{b.textContent=t;setTimeout(()=>{b.textContent='คัดลอกรหัสห้อง'},1800)};
 try{navigator.clipboard.writeText(ol.code).then(()=>done('คัดลอกแล้ว'),()=>done('คัดลอกไม่ได้ จดรหัสไว้นะ'))}catch(x){done('คัดลอกไม่ได้ จดรหัสไว้นะ')}}
@@ -442,13 +447,15 @@ function lobby(){
 view='lobby';stopClock();bd='ห้อง '+ol.code;
 show(`<button class="x">ออกจากห้อง</button>${TREE}<h1>ห้องรอ</h1><p class="sub">บอกรหัสห้องนี้ให้เพื่อน แล้วทุกคนเลือกที่นั่งของตัวเอง</p><div class="code">${esc(ol.code)}</div><button class="alt">คัดลอกรหัสห้อง</button>
 ${opt('n','จำนวนผู้เล่น',[3,4,5,6,7,8,9,10,11,12].map(x=>[x,x+' คน']))}
-<p>แตะเลขที่นั่งของคุณ ที่นั่งที่มีคนเลือกแล้วจะเป็นสีแดงทันที</p><div class="sgrid" id="sgrid"></div><p id="smsg"></p><div class="pl" id="plist"></div><p id="pmsg"></p><div id="mng"></div>
+<p>แตะเลขที่นั่งของคุณ ที่นั่งที่มีคนเลือกแล้วจะเป็นสีแดงทันที</p><div class="sgrid" id="sgrid"></div><p id="smsg"></p><div class="pl" id="plist"></div><p id="pmsg"></p><div id="mng"></div><div class="botbox"><span class="lnk" id="bota">🤖 เพิ่มบอทช่วยเทส</span><span class="lnk" id="botd">ลบบอททั้งหมด</span><p class="sub" id="botmsg">ใช้ทดสอบคนเดียว บอทจะเลือกที่นั่ง โหวต และพิมพ์ใบ้เอง</p></div>
 ${opt('cat','หมวดคำ',['สุ่ม',...Object.keys(W)].map(x=>[x,x]))}
 ${opt('k','จำนวนตัวปลอม',[[1,'1 คน'],[2,'2 คน (ตั้งแต่ 6 คน)']])}
 ${opt('hint','ตัวปลอมเห็นชื่อหมวดไหม',[['yes','เห็น'],['no','ไม่เห็น (ยากขึ้น)']])}
 ${opt('time','เวลาคุยก่อนโหวต',[[0,'ไม่จับเวลา'],[60,'1 นาที'],[120,'2 นาที'],[180,'3 นาที'],[300,'5 นาที'],[600,'10 นาที']])}
 <button id="go">เริ่มเกมให้ทุกคน</button>`,false,leave,copyCode,startRound);
 app.querySelectorAll('select').forEach(e=>e.onchange=()=>{s[e.id]=e.value;pubCfg();lobbyUpdate()});
+const ba=document.getElementById('bota'),bd2=document.getElementById('botd');if(ba)ba.onclick=botAdd;if(bd2)bd2.onclick=botClear;
+if(!botTm)botTm=setInterval(botTick,1500);
 lobbyUpdate()}
 function lobbyUpdate(){
 const sg=document.getElementById('sgrid');if(!sg)return;
@@ -468,6 +475,26 @@ if(mg){const host=amHost(),hp=hostP();
 mg.innerHTML=`<p class="sub">คนในห้อง ${j.length} คน${host?' (คุณเป็นเจ้าของห้อง กดสองครั้งเพื่อเตะออก)':''}</p>`+j.map((p,i)=>`<div class="row"><span>${esc(String(p.presence.name).slice(0,16))}${hp&&hp.peer===p.peer?' 👑':''}${p.isMe?' (คุณ)':''}${p.offline?' (หลุด)':''}</span>${host&&!p.isMe?`<button class="alt" data-k="${i}">เตะออก</button>`:''}</div>`).join('');
 mg.querySelectorAll('button').forEach(b=>{const p=j[+b.dataset.k];b.onclick=dtap('เตะออก',()=>RM.kick(p.peer))})}
 document.getElementById('pmsg').textContent=(ok?`พร้อมแล้ว ${cnt} คน`:`ต้องมีคนเลือกที่นั่งอย่างน้อย 3 คน ตอนนี้ ${cnt} คน`)+(un.length?` ยังไม่เลือกที่นั่ง ${un.length} คน ชื่อด้านบน`:'')}
+let myBots=[],botSeat={},botTm=null,botVD={},botSent={},botMsgs={},botRound=0;
+const BOTSAY=['ใช้บ่อยมาก','เจอได้ทั่วไปเลย','เด็กๆ ชอบนะ','ผู้ใหญ่ก็ชอบ','มีหลายแบบ','บางทีต้องใช้เงิน','ฉันชอบมันนะ','อธิบายยากจัง','เห็นบ่อยช่วงปีใหม่','ที่บ้านฉันก็มี','มีสีสวยๆ','ไม่ค่อยเงียบเลย'];
+function botAdd(){
+const m=document.getElementById('botmsg');if(!RM||!RM.addBot)return;
+const n=+s.n,own=seatOwners(),mp0=meP(),mys=mp0&&mp0.presence.seat?mp0.presence.seat.n:0,mine=new Set(Object.values(botSeat));if(mys)mine.add(mys);let k=0;for(let i=1;i<=n;i++)if(!own[i]&&!mine.has(i)){k=i;break}
+if(!k){if(m)m.textContent='ที่นั่งเต็มแล้ว เพิ่มจำนวนผู้เล่นก่อน';return}
+const id=RM.addBot('🤖 บอท'+(myBots.length+1));myBots.push(id);botSeat[id]=k;RM.botSet(id,{seat:{n:k,at:Date.now()}});
+if(m)m.textContent='เพิ่มบอทแล้ว '+myBots.length+' ตัว'}
+function botClear(){if(RM&&RM.botRemove)for(const id of myBots)RM.botRemove(id);myBots=[];botSeat={};const m=document.getElementById('botmsg');if(m)m.textContent='ลบบอทแล้ว'}
+function botTick(){
+if(!RM||!RM.addBot||!myBots.length||view!=='game'||!cur||!cur.pl||shown>0)return;
+if(botRound!==cur.id){botRound=cur.id;botSent={};botMsgs={};botVD={}}
+const d=derive(cur),el=(Date.now()-t0)/1000;
+for(const id of myBots){const i=cur.pl.findIndex(x=>x[0]===id);if(i<0)continue;const bp=peers().find(p=>p.peer===id);if(!bp)continue;
+const v=bp.presence.vote;if(!botVD[id])botVD[id]=4+Math.random()*8;
+if(!(v&&v.id===cur.id&&v.ok)&&el>=botVD[id]){
+const others=cur.pl.filter(x=>x[0]!==id),fk=others.filter(x=>d.fake.has(cur.pl.indexOf(x))),to=(!d.fake.has(i)&&fk.length&&Math.random()<.5)?rnd(fk):rnd(others);
+RM.botSet(id,{vote:{id:cur.id,to:to[0],ok:1}})}
+if(cur.sil&&!(cur.t&&timeUp())){const ti=turnInfo();
+if(ti.peer===id&&botSent[id]!==ti.k&&Date.now()-turnStart>=2500){botSent[id]=ti.k;(botMsgs[id]=botMsgs[id]||[]).push([Date.now(),rnd(BOTSAY)]);RM.botSet(id,{msgs:{id:cur.id,l:botMsgs[id]}})}}}}
 let usedHist=[],scoreHist=[];
 function scoreAll(){const m=new Map(scoreHist.map(h=>[h[0],h]));
 for(const p of peers()){const rh=p.presence.rh;if(Array.isArray(rh))for(const h of rh)if(Array.isArray(h)&&Number.isInteger(h[0])&&Array.isArray(h[2])&&Array.isArray(h[3])&&Array.isArray(h[4])&&!m.has(h[0]))m.set(h[0],h)}
