@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ใครคือตัวปลอม</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="ใครคือตัวปลอม">
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* Layout: one centered column, a night forest behind it, string lights across the top, a lit tree above the card. */
@@ -232,16 +235,29 @@ if(x){x.parentNode.insertBefore(row,x);row.appendChild(x)}else app.insertBefore(
 row.appendChild(b)}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function makeRoom(db){
-let conn=false;db.ref('.info/connected').on('value',s=>{conn=!!s.val()});
-const me='p'+Math.random().toString(36).slice(2,9)+Date.now().toString(36);
+let conn=false,offset=0;
+const TTL=600000,heals=[];
+db.ref('.info/serverTimeOffset').on('value',s=>{offset=+s.val()||0});
+db.ref('.info/connected').on('value',s=>{conn=!!s.val();if(conn)heals.slice().forEach(f=>f())});
+const TS=()=>firebase.database.ServerValue.TIMESTAMP;
 return{connected:()=>conn,async join(code){
-const base=db.ref('rooms/'+code+'/peers'),mine=base.child(me);let all={},subs=[];
-const list=()=>Object.keys(all).sort().map(id=>({peer:id,isMe:id===me,sameTab:id===me,kind:'viewer',guest:false,presence:all[id]||{}}));
-const lis=base.on('value',sn=>{all=sn.val()||{};subs.slice().forEach(f=>f(list()))});
-mine.onDisconnect().remove();
-return{peers:list,onPeers(fn){subs.push(fn);return()=>{subs=subs.filter(x=>x!==fn)}},
-presence(patch){const p={};for(const k in patch)p[k]=patch[k]===undefined?null:patch[k];mine.update(p)},
-leave(){subs=[];base.off('value',lis);mine.remove()}}}}}
+const me='p'+Math.random().toString(36).slice(2,9)+Date.now().toString(36);
+const base=db.ref('rooms/'+code+'/peers'),mine=base.child(me),kref=db.ref('rooms/'+code+'/kicks');
+let all={},kicks={},subs=[],kfn=[],state={},left=false,last=0,kicked=false;
+const gone=id=>!!kicks[id]||(all[id]&&typeof all[id].off==='number'&&Date.now()+offset-all[id].off>TTL);
+const list=()=>Object.keys(all).sort().filter(id=>id===me||!gone(id)).map(id=>({peer:id,isMe:id===me,sameTab:id===me,offline:typeof(all[id]||{}).off==='number',kind:'viewer',guest:false,presence:all[id]||{}}));
+const assert=()=>{if(left||kicked||!Object.keys(state).length||!conn)return;const n=Date.now();if(n-last<800)return;last=n;mine.onDisconnect().update({off:TS()});mine.set(state)};
+heals.push(assert);
+const lis=base.on('value',sn=>{all=sn.val()||{};if(!all[me]||typeof all[me].off==='number')assert();subs.slice().forEach(f=>f(list()))});
+const kl=kref.on('value',sn=>{kicks=sn.val()||{};if(kicks[me]&&!kicked&&!left){kicked=true;kfn.slice().forEach(f=>f())}subs.slice().forEach(f=>f(list()))});
+const vis=()=>{if(!document.hidden)assert()};
+document.addEventListener('visibilitychange',vis);
+mine.onDisconnect().update({off:TS()});
+return{peers:list,me,onPeers(fn){subs.push(fn);return()=>{subs=subs.filter(x=>x!==fn)}},
+onKicked(fn){kfn.push(fn)},kick(id){if(id&&id!==me)kref.child(id).set(true)},
+presence(patch){if(kicked)return;for(const k in patch){if(patch[k]===null||patch[k]===undefined)delete state[k];else state[k]=patch[k]}
+mine.onDisconnect().update({off:TS()});mine.set(state)},
+leave(){left=true;state={};subs=[];kfn=[];document.removeEventListener('visibilitychange',vis);const i=heals.indexOf(assert);if(i>=0)heals.splice(i,1);base.off('value',lis);kref.off('value',kl);mine.onDisconnect().cancel();mine.remove()}}}}}
 const roomP=(async()=>{try{firebase.initializeApp(window.FIREBASE_CONFIG);R=makeRoom(firebase.database())}catch(e){R=null}
 return R})();
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -250,6 +266,8 @@ function derive(r){const f=rng(r.seed),n=r.pl.length,fake=new Set;while(fake.siz
 const peers=()=>RM?RM.peers().filter(p=>p.kind==='viewer'):[];
 const meP=()=>peers().find(p=>p.isMe&&p.sameTab);
 const joined=()=>peers().filter(p=>p.presence.in&&typeof p.presence.name==='string'&&p.presence.name).sort((a,b)=>((+a.presence.jt||0)-(+b.presence.jt||0))||(a.peer<b.peer?-1:1));
+const hostP=()=>joined().find(p=>!p.offline);
+const amHost=()=>{const h=hostP();return !!h&&h.isMe};
 function latest(){let b=null;for(const p of peers()){const r=p.presence.round;if(valid(r)&&(!b||r.id>b.id))b=r}return b}
 function revStage(){let m=0;for(const p of peers()){const v=p.presence.rev;if(v&&v.id===cur.id&&Number.isInteger(v.st)&&v.st>m)m=v.st}return Math.min(m,2)}
 const dtap=(label,fn)=>e=>{const b=e.currentTarget;if(b.dataset.arm){clearTimeout(+b.dataset.arm);delete b.dataset.arm;fn();return}
@@ -283,11 +301,15 @@ busy=true;msg.textContent='กำลังเข้าห้อง';
 try{RM=await R.join(code)}catch(e){busy=false;RM=null;msg.textContent=e&&e.code==='not_permitted'?'บัญชีนี้ใช้ห้องรหัสไม่ได้':'เข้าห้องไม่ได้ ลองใหม่อีกครั้ง';return}
 busy=false;
 ol.name=v;ol.code=code;
-unsub=RM.onPeers(sync,()=>{});
+unsub=RM.onPeers(sync,()=>{});RM.onKicked(kickedOut);
 ol.jt=Date.now();RM.presence({name:v,in:true,jt:ol.jt});
 cur=null;settling=true;
 setTimeout(()=>{cur=latest()||{id:0};settling=false;dedupe();sync()},2500);
 lobby()}
+function kickedOut(){
+if(RM){if(unsub)unsub();try{RM.leave()}catch(e){}RM=null;unsub=null}
+stopClock();mode='local';view='home';bd='';
+show(`${TREE}<h1>ถูกเชิญออก</h1><p>เจ้าของห้องเชิญคุณออกจากห้อง ถ้าเป็นความเข้าใจผิด ใส่รหัสห้องเข้าใหม่ได้</p><button>กลับหน้าแรก</button>`,false,home)}
 function leave(){
 if(RM){RM.presence({in:null,name:null,round:null,rev:null,seat:null,cfg:null,vote:null});if(unsub)unsub();RM.leave();RM=null;unsub=null}
 home()}
@@ -316,7 +338,7 @@ function lobby(){
 view='lobby';stopClock();bd='ห้อง '+ol.code;
 show(`<button class="x">ออกจากห้อง</button>${TREE}<h1>ห้องรอ</h1><p class="sub">บอกรหัสห้องนี้ให้เพื่อน แล้วทุกคนเลือกที่นั่งของตัวเอง</p><div class="code">${esc(ol.code)}</div><button class="alt">คัดลอกรหัสห้อง</button>
 ${opt('n','จำนวนผู้เล่น',[3,4,5,6,7,8,9,10,11,12].map(x=>[x,x+' คน']))}
-<p>แตะเลขที่นั่งของคุณ ที่นั่งที่มีคนเลือกแล้วจะเป็นสีแดงทันที</p><div class="sgrid" id="sgrid"></div><p id="smsg"></p><div class="pl" id="plist"></div><p id="pmsg"></p>
+<p>แตะเลขที่นั่งของคุณ ที่นั่งที่มีคนเลือกแล้วจะเป็นสีแดงทันที</p><div class="sgrid" id="sgrid"></div><p id="smsg"></p><div class="pl" id="plist"></div><p id="pmsg"></p><div id="mng"></div>
 ${opt('cat','หมวดคำ',['สุ่ม',...Object.keys(W)].map(x=>[x,x]))}
 ${opt('k','จำนวนตัวปลอม',[[1,'1 คน'],[2,'2 คน (ตั้งแต่ 6 คน)']])}
 ${opt('hint','ตัวปลอมเห็นชื่อหมวดไหม',[['yes','เห็น'],['no','ไม่เห็น (ยากขึ้น)']])}
@@ -331,12 +353,16 @@ const mp=meP(),me=mp?mp.peer:'',n=+s.n,own=seatOwners(),j=joined(),mine=mp&&mp.p
 if(mine&&(!own[mine.n]||own[mine.n].p.peer!==me)){RM.presence({seat:null});seatMsg=mine.n>n?'จำนวนที่นั่งลดลง เลือกที่นั่งใหม่ได้เลย':'ที่นั่ง '+mine.n+' มีคนเลือกไปก่อนแล้ว เลือกใหม่ได้เลย'}
 const msg=document.getElementById('smsg');if(msg)msg.textContent=seatMsg;
 sg.innerHTML=Array.from({length:n},(_,i)=>{const k=i+1,o=own[k],my=!!o&&o.p.peer===me;
-return `<button class="${o?(my?'mine':'taken'):''}" data-k="${k}" ${o&&!my?'disabled':''}><b>${o&&!my?'✕':k}</b><small>${o?esc(String(o.p.presence.name).slice(0,8)):'ว่าง'}</small></button>`}).join('');
+return `<button class="${o?(my?'mine':'taken'):''}" data-k="${k}" ${o&&!my?'disabled':''}><b>${o&&!my?'✕':k}</b><small>${o?esc(String(o.p.presence.name).slice(0,8))+(o.p.offline?' (หลุด)':''):'ว่าง'}</small></button>`}).join('');
 sg.querySelectorAll('button').forEach(b=>b.onclick=()=>claim(+b.dataset.k));
 const seated=new Set(Object.values(own).map(o=>o.p.peer)),un=j.filter(p=>!seated.has(p.peer));
 document.getElementById('plist').innerHTML=un.map(p=>`<span class="${p.isMe?'me':''}">${esc(String(p.presence.name).slice(0,16))}${p.isMe?' (คุณ)':''}</span>`).join('');
 const cnt=Object.keys(own).length,ok=cnt>=3;
 document.getElementById('go').disabled=!ok;
+const mg=document.getElementById('mng');
+if(mg){const host=amHost(),hp=hostP();
+mg.innerHTML=`<p class="sub">คนในห้อง ${j.length} คน${host?' (คุณเป็นเจ้าของห้อง กดสองครั้งเพื่อเตะออก)':''}</p>`+j.map((p,i)=>`<div class="row"><span>${esc(String(p.presence.name).slice(0,16))}${hp&&hp.peer===p.peer?' 👑':''}${p.isMe?' (คุณ)':''}${p.offline?' (หลุด)':''}</span>${host&&!p.isMe?`<button class="alt" data-k="${i}">เตะออก</button>`:''}</div>`).join('');
+mg.querySelectorAll('button').forEach(b=>{const p=j[+b.dataset.k];b.onclick=dtap('เตะออก',()=>RM.kick(p.peer))})}
 document.getElementById('pmsg').textContent=(ok?`พร้อมแล้ว ${cnt} คน`:`ต้องมีคนเลือกที่นั่งอย่างน้อย 3 คน ตอนนี้ ${cnt} คน`)+(un.length?` ยังไม่เลือกที่นั่ง ${un.length} คน ชื่อด้านบน`:'')}
 function startRound(){
 cfgApply();
@@ -402,20 +428,22 @@ function voteProgress(){
 if(!cur||!RM||view!=='game'||shown>0)return;
 const ids=new Set(cur.pl.map(x=>x[0])),here=peers().filter(p=>ids.has(p.peer));
 const voted=here.filter(p=>{const v=p.presence.vote;return v&&v.id===cur.id&&ids.has(v.to)&&v.to!==p.peer});
+const here2=here.filter(p=>!p.offline||voted.includes(p));
 const el=document.getElementById('vp');
-if(el)el.textContent=`โหวตแล้ว ${voted.length} จาก ${here.length} คน`;
-if(timeUp()&&here.length&&voted.length===here.length&&!autoRev){autoRev=true;RM.presence({rev:{id:cur.id,st:1}})}}
+if(el)el.textContent=`โหวตแล้ว ${voted.length} จาก ${here2.length} คน`;
+if(timeUp()&&here2.length&&voted.length===here2.length&&!autoRev){autoRev=true;RM.presence({rev:{id:cur.id,st:1}})}}
 function tally(){
-const ids=new Set(cur.pl.map(x=>x[0])),c={};cur.pl.forEach(x=>c[x[0]]=0);
-for(const p of peers()){if(!ids.has(p.peer))continue;const v=p.presence.vote;if(v&&v.id===cur.id&&ids.has(v.to)&&v.to!==p.peer)c[v.to]++}
+voters={};const ids=new Set(cur.pl.map(x=>x[0])),c={};cur.pl.forEach(x=>c[x[0]]=0);
+for(const p of peers()){if(!ids.has(p.peer))continue;const v=p.presence.vote;if(v&&v.id===cur.id&&ids.has(v.to)&&v.to!==p.peer){c[v.to]++;(voters[v.to]=voters[v.to]||[]).push(String(p.presence.name).slice(0,10))}}
 return c}
+let voters={};
 function renderReveal(){
 const d=derive(cur);
 if(shown===1){
 const c=tally(),rows=cur.pl.map((x,i)=>({i,s:x[2],n:x[1],v:c[x[0]],f:d.fake.has(i)})).sort((a,b)=>b.v-a.v),top=rows[0].v,any=top>0;
 const caught=any&&rows.some(r=>r.f&&r.v===top);
 const fakes=rows.filter(r=>r.f).map(r=>r.s+'. '+esc(r.n)).join(' และ ');
-show(`${rtag()}<p>${any?'ผลโหวต':'ไม่มีการโหวต'}</p><div class="card">${any?`<div class="tally">${rows.map(r=>`<div><span>${r.s}. ${esc(r.n)}</span><b>${r.v} โหวต</b></div>`).join('')}</div>`:''}<p>ตัวปลอมคือ</p><div class="big bad">${fakes}</div></div><p>${any?(caught?'จับตัวปลอมได้':'ตัวปลอมรอดไปได้'):''}</p><p>ถ้าถูกจับได้ ตัวปลอมยังมีโอกาสทายคำลับ 1 ครั้ง ทายถูกก็ชนะ</p><button>เปิดคำลับ</button>`,true,()=>RM.presence({rev:{id:cur.id,st:2}}))}
+show(`${rtag()}<p>${any?'ผลโหวต':'ไม่มีการโหวต'}</p><div class="card">${any?`<div class="tally">${rows.map(r=>`<div><span>${r.s}. ${esc(r.n)}${r.f?' 🎭':''}${(voters[cur.pl[r.i][0]]||[]).length?`<br><small>โหวตโดย ${(voters[cur.pl[r.i][0]]).map(esc).join(', ')}</small>`:''}</span><b>${r.v} โหวต</b></div>`).join('')}</div>`:''}<p>ตัวปลอมคือ</p><div class="big bad">${fakes}</div></div><p class="big ${caught?'':'bad'}" style="font-size:1.5rem">${any?(caught?'🎉 จับตัวปลอมได้':'😈 ตัวปลอมรอดไปได้'):''}</p><p>ถ้าถูกจับได้ ตัวปลอมยังมีโอกาสทายคำลับ 1 ครั้ง ทายถูกก็ชนะ</p><button>เปิดคำลับ</button>`,true,()=>RM.presence({rev:{id:cur.id,st:2}}))}
 else{
 show(`${rtag()}<p>คำลับคือ</p><div class="card"><div class="big">${d.word}</div></div><button>เล่นอีกรอบ</button><button class="alt">กลับห้องรอ</button>`,true,startRound,()=>lobby())}}
 
