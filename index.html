@@ -82,6 +82,34 @@ input{display:block;width:100%;margin-top:4px;font:inherit;color:var(--snow);bac
 .tally{display:grid;gap:6px;margin:6px 0 12px}
 .tally div{display:flex;justify-content:space-between;gap:12px;padding:6px 14px;border-radius:12px;background:rgba(255,214,107,.1);color:var(--snow)}
 .votes{display:grid;gap:10px;margin-top:14px}
+.trn{margin:14px 0 6px;text-align:center}
+.trn b{font-size:1.5em;color:var(--gold)}
+.trk{position:relative;height:150px;margin:8px 0 0}
+.trk .zone{position:absolute;left:0;right:124px;top:0;bottom:0}
+.trk .ties{position:absolute;left:0;right:-124px;bottom:6px;height:10px;background:repeating-linear-gradient(90deg,#7a4a1c 0 6px,transparent 6px 16px)}
+.trk .steel{position:absolute;left:0;right:-124px;bottom:12px;height:4px;border-radius:2px;background:linear-gradient(#e8ecf2,#8a93a0)}
+.trk .steel2{bottom:5px}
+.trk .wire{position:absolute;left:0;right:-124px;bottom:22px;height:2px;background:#1f5a3a}
+.trk .bulb{position:absolute;bottom:14px;width:11px;height:11px;margin-left:-5px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;animation:tw 2.4s infinite;box-shadow:0 0 8px 2px currentColor;color:#ff4455;background:currentColor}
+@keyframes tw{0%{color:#ff4455}25%{color:#ffd23f}50%{color:#35e07a}75%{color:#4aa8ff}100%{color:#ff4455}}
+.trk .tr{position:absolute;bottom:9px;width:150px;height:64px;transform:translateX(-100%);transition:left .8s ease-in-out}
+.trk .tr svg{width:100%;height:100%;display:block;overflow:visible;animation:bob .5s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.trk .bobr{animation:bobr .5s ease-in-out infinite alternate}@keyframes bobr{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.trk .wh{animation:spin .9s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.trk .castle{position:absolute;right:0;bottom:6px;width:116px;height:132px}
+.trk .castle svg{width:100%;height:100%;overflow:visible}
+.trk .castle.arr{animation:glow 1s infinite alternate}
+.trk .sp{opacity:0}
+.trk .castle.arr .sp{opacity:1;animation:spk 1s infinite alternate}
+@keyframes glow{from{filter:drop-shadow(0 0 3px #ffd23f)}to{filter:drop-shadow(0 0 14px #ffd23f)}}
+@keyframes spk{from{opacity:.2}to{opacity:1}}
+.trk .smoke{animation:sm 1.6s infinite}
+.trk .smoke2{animation-delay:.8s}
+@keyframes sm{0%{opacity:.9;transform:translate(0,0)}100%{opacity:0;transform:translate(-10px,-14px)}}
+@media(prefers-reduced-motion:reduce){.trk .bulb,.trk .smoke,.trk .wh,.trk .tr svg,.trk .castle.arr,.trk .sp{animation:none}}
+.trn small{display:block;opacity:.85;margin-top:4px}
 .votes button{margin:0}
 .votes button.sel{outline:3px solid var(--gold);outline-offset:2px;filter:brightness(1.35)}
 button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;filter:grayscale(.5)}
@@ -414,7 +442,7 @@ const body=spec?`<p>รอบนี้เริ่มไปแล้วและ
 :peek?(f?`<div class="big bad">คุณคือตัวปลอม</div><p>${r.h?'หมวด: '+r.cat:'ไม่มีคำใบ้ ฟังคนอื่นให้ดี'}</p>`:`<p>หมวด: ${r.cat}</p><div class="big">${d.word}</div>`)
 :`<p>อย่าให้คนข้างๆ เห็นจอ แล้วกดดูบทบาท</p><div class="big">?</div>`;
 show(`<button class="x">กลับห้องรอ</button>${rtag()}<p class="clk" id="clk"></p><p>${spec?'คุณไม่ได้อยู่ในรอบนี้':`คุณคือผู้เล่นคนที่ <b>${r.pl[i][2]}</b> (${esc(r.pl[i][1])}) รอบนี้เล่น ${r.pl.length} คน`}</p><div class="card">${body}</div><p>คนเริ่มใบ้ก่อน: ${r.pl[d.first][2]}. ${esc(r.pl[d.first][1])}</p>
-<button ${spec?'hidden':''}>${peek?'ซ่อนบทบาท':'ดูบทบาทของฉัน'}</button><button id="bv" ${spec?'hidden':''}>โหวตจับตัวปลอม</button><button class="alt" id="br" disabled>เฉลยผลโหวต</button><p class="sub" id="rn"></p>`,
+<button ${spec?'hidden':''}>${peek?'ซ่อนบทบาท':'ดูบทบาทของฉัน'}</button><button id="bv" ${spec?'hidden':''}>โหวตจับตัวปลอม</button><button class="alt" id="br" disabled>เฉลยผลโหวต</button><div class="trn" id="trn"></div><p class="sub" id="rn"></p>`,
 !!pop,dtap('กลับห้องรอ',()=>{stopClock();lobby()}),()=>{peek=!peek;renderRole(false)},renderVote,dtap('เฉลยผลโหวต',()=>{if(!document.getElementById('br').disabled)RM.presence({rev:{id:cur.id,st:1}})}));
 clockTick()}
 let myLocked=false,confirming=false;
@@ -424,7 +452,7 @@ const mp=meP(),me=mp?mp.peer:'',lk=isLocked(),pick=cur.pl.find(x=>x[0]===myVote)
 const dis=lk||confirming||up;
 show(`<button class="x">กลับไปหน้าบทบาท</button>${rtag()}<h1>โหวตจับตัวปลอม</h1><p class="clk" id="clk"></p><p class="sub" id="vn">${lk?'คุณโหวตแล้ว เปลี่ยนใจไม่ได้':'แตะเลือกชื่อ แล้วกดยืนยันโหวต ยืนยันแล้วยกเลิกหรือแก้ไม่ได้'}</p><div class="votes">${cur.pl.map((x,i)=>[x,i]).filter(([x])=>x[0]!==me).map(([x,i])=>`<button data-p="${esc(x[0])}" class="${myVote===x[0]?'sel':''}" ${dis?'disabled':''}>${x[2]}. ${esc(x[1])}</button>`).join('')}</div>
 ${lk?`<p>✅ คุณโหวต ${pick?esc(pick[2]+'. '+pick[1]):''} แล้ว รอคนอื่นโหวต</p>`:confirming?`<div class="card"><p>⚠️ ยืนยันโหวต <b>${pick?esc(pick[2]+'. '+pick[1]):''}</b> ใช่ไหม<br>กดแล้วยกเลิกหรือเปลี่ยนไม่ได้อีก</p></div><button id="ok">ยืนยัน โหวตเลย</button><button class="alt" id="no">ย้อนกลับ</button>`:`<button id="cf" ${myVote&&!up?'':'disabled'}>ยืนยันโหวต</button>`}
-<p id="vp"></p><p class="sub">ต้องมีคนโหวตอย่างน้อย 90% และหมดเวลา ถึงจะเฉลยได้</p>`,false,()=>{confirming=false;renderRole(false)});
+<div class="trn" id="trn"></div><p id="vp"></p><p class="sub">ต้องมีคนโหวตอย่างน้อย 90% และหมดเวลา ถึงจะเฉลยได้</p>`,false,()=>{confirming=false;renderRole(false)});
 app.querySelectorAll('.votes button').forEach(b=>b.onclick=()=>{
 if(dis)return;myVote=b.dataset.p;
 app.querySelectorAll('.votes button').forEach(x=>x.classList.toggle('sel',x===b));const c=document.getElementById('cf');if(c)c.disabled=false});
@@ -433,6 +461,15 @@ if(cf)cf.onclick=()=>{if(myVote&&!(cur.t&&timeUp())){confirming=true;renderVote(
 if(no)no.onclick=()=>{confirming=false;renderVote()};
 if(ok)ok.onclick=()=>{if(cur.t&&timeUp()){confirming=false;renderVote();return}myLocked=true;confirming=false;RM.presence({vote:{id:cur.id,to:myVote,ok:1}});renderVote()};
 clockTick();voteProgress()}
+function trainUpdate(v,t,need){
+const el=document.getElementById('trn');if(!el)return;
+const pct=t?Math.round(v*100/t):0,go=Math.min(100,need?v*100/need:0);
+if(!el.dataset.ok){el.dataset.ok=1;
+el.innerHTML='<div><b id="trp"></b></div><div class="trk"><div class="zone"><div class="ties"></div><div class="steel"></div><div class="steel steel2"></div><div class="wire"></div>'+Array.from({length:18},(_,i)=>`<div class="bulb" style="left:${(i+.5)*100/18}%;animation-delay:${-i*0.6}s"></div>`).join('')+'<div class="tr" id="trt">'+`<svg viewBox="0 0 170 70"><g fill="#fff6b0"><path class="smoke" d="M6 30 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5z"/><path class="smoke smoke2" d="M0 48 l1 3 3 1 -3 1 -1 3 -1 -3 -3 -1 3 -1z"/></g><path d="M74 44 Q100 38 112 40" stroke="#ffd23f" stroke-width="2.5" fill="none"/><path d="M12 34 Q4 20 18 16 Q30 14 32 34Z" fill="#c9a36a" stroke="#7a4a1c" stroke-width="2"/><path d="M14 20 Q22 24 30 18" stroke="#7a4a1c" stroke-width="2" fill="none"/><circle cx="20" cy="12" r="5" fill="#d2283a"/><rect x="18" y="6" width="4" height="12" fill="#ffd23f" opacity=".0"/><path d="M8 36 L78 36 Q84 36 82 30 L82 28 L72 28 L70 44 Q68 50 60 50 L18 50 Q10 50 8 42Z" fill="#d2283a" stroke="#7e1020" stroke-width="2.5"/><path d="M10 42 L72 42" stroke="#ffd23f" stroke-width="3"/><path d="M2 58 Q0 52 6 52 L74 52 Q86 52 88 44" stroke="#ffd23f" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M24 52 L24 58 M60 52 L60 58" stroke="#ffd23f" stroke-width="3"/><ellipse cx="46" cy="32" rx="14" ry="11" fill="#d2283a" stroke="#7e1020" stroke-width="2"/><circle cx="46" cy="18" r="10" fill="#ffd7b5" stroke="#c08a62" stroke-width="1.5"/><path d="M35 22 Q46 42 57 22 Q46 28 35 22Z" fill="#fff" stroke="#d9d9d9" stroke-width="1.2"/><circle cx="42" cy="17" r="1.6" fill="#222"/><circle cx="50" cy="17" r="1.6" fill="#222"/><circle cx="46" cy="20" r="2.2" fill="#f08a8a"/><ellipse cx="39" cy="20" rx="2.4" ry="1.6" fill="#ffb3c1"/><ellipse cx="53" cy="20" rx="2.4" ry="1.6" fill="#ffb3c1"/><path d="M35 14 Q38 -4 56 6 Q60 10 57 14Z" fill="#d2283a" stroke="#7e1020" stroke-width="2"/><rect x="34" y="11" width="24" height="6" rx="3" fill="#fff"/><circle cx="58" cy="6" r="4.5" fill="#fff"/><path d="M56 30 Q66 28 70 22" stroke="#d2283a" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="71" cy="21" r="3.5" fill="#fff"/><g class="bobr"><path d="M112 40 Q112 28 126 28 L146 28 Q150 28 150 36 L150 44 Q150 48 146 48 L116 48 Q112 48 112 40Z" fill="#a8672a" stroke="#6b3d12" stroke-width="2"/><path d="M118 48 L116 62 M128 48 L128 62 M140 48 L140 62 M148 48 L152 62" stroke="#6b3d12" stroke-width="4" stroke-linecap="round"/><circle cx="150" cy="26" r="11" fill="#b87333" stroke="#6b3d12" stroke-width="2"/><path d="M144 17 Q140 6 134 8 M144 17 Q146 4 142 0 M150 14 Q150 4 156 2 M154 15 Q162 6 168 10 M154 15 Q158 4 164 -1" stroke="#6b3d12" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="146" cy="24" r="2" fill="#222"/><circle cx="154" cy="24" r="2" fill="#222"/><circle cx="159" cy="31" r="4.5" fill="#ff3b4e"/><circle cx="159" cy="31" r="7" fill="#ff3b4e" opacity=".35"/><circle cx="141" cy="28" r="2.5" fill="#ffb3c1"/><circle cx="150" cy="38" r="3.5" fill="#ffd23f"/></g></svg>`+'</div></div><div class="castle" id="cas">'+`<svg viewBox="0 0 140 150"><defs><linearGradient id="rb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c93ee"/><stop offset="1" stop-color="#2f4fb0"/></linearGradient><linearGradient id="rp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f27aae"/><stop offset="1" stop-color="#c13a78"/></linearGradient><linearGradient id="wl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#dcd3f2"/></linearGradient></defs><ellipse cx="70" cy="144" rx="68" ry="7" fill="#fff" opacity=".9"/><rect x="2" y="98" width="20" height="44" fill="url(#wl)" stroke="#6b6590" stroke-width="2"/><path d="M-1 100 L12 68 L25 100Z" fill="url(#rb)" stroke="#1f3a8a" stroke-width="2"/><rect x="118" y="98" width="20" height="44" fill="url(#wl)" stroke="#6b6590" stroke-width="2"/><path d="M115 100 L128 68 L141 100Z" fill="url(#rb)" stroke="#1f3a8a" stroke-width="2"/><rect x="12" y="78" width="28" height="64" fill="url(#wl)" stroke="#6b6590" stroke-width="2"/><path d="M8 80 L26 34 L44 80Z" fill="url(#rp)" stroke="#7a1d4a" stroke-width="2"/><rect x="100" y="78" width="28" height="64" fill="url(#wl)" stroke="#6b6590" stroke-width="2"/><path d="M96 80 L114 34 L132 80Z" fill="url(#rp)" stroke="#7a1d4a" stroke-width="2"/><rect x="38" y="104" width="64" height="38" fill="url(#wl)" stroke="#6b6590" stroke-width="2"/><g fill="url(#wl)" stroke="#6b6590" stroke-width="1.5"><rect x="38" y="98" width="9" height="8"/><rect x="52" y="98" width="9" height="8"/><rect x="66" y="98" width="9" height="8"/><rect x="80" y="98" width="9" height="8"/><rect x="93" y="98" width="9" height="8"/></g><rect x="48" y="46" width="44" height="96" fill="url(#wl)" stroke="#6b6590" stroke-width="2"/><path d="M42 48 L70 -2 L98 48Z" fill="url(#rb)" stroke="#1f3a8a" stroke-width="2"/><path d="M70 -2 L70 -16" stroke="#6b6590" stroke-width="2"/><path d="M70 -16 L88 -11 L70 -6Z" fill="#f27aae"/><circle cx="70" cy="-2" r="3" fill="#ffd23f"/><path d="M26 34 L26 22" stroke="#6b6590" stroke-width="2"/><path d="M26 22 L38 26 L26 30Z" fill="#ffd23f"/><path d="M114 34 L114 22" stroke="#6b6590" stroke-width="2"/><path d="M114 22 L126 26 L114 30Z" fill="#ffd23f"/><path d="M58 142 L58 118 Q70 98 82 118 L82 142Z" fill="#7a4a1c" stroke="#ffd23f" stroke-width="2.5"/><circle cx="78" cy="128" r="1.8" fill="#ffd23f"/><g fill="#ffe58a" stroke="#c99a1e" stroke-width="1.2"><path d="M64 66 L64 56 Q70 48 76 56 L76 66Z"/><path d="M64 92 L64 82 Q70 74 76 82 L76 92Z"/><path d="M22 100 L22 92 Q26 86 30 92 L30 100Z"/><path d="M110 100 L110 92 Q114 86 118 92 L118 100Z"/><path d="M6 124 L6 118 Q12 112 16 118 L16 124Z"/><path d="M124 124 L124 118 Q130 112 134 118 L134 124Z"/></g><g fill="#ffd23f"><circle cx="26" cy="34" r="2.5"/><circle cx="114" cy="34" r="2.5"/><circle cx="12" cy="68" r="2.5"/><circle cx="128" cy="68" r="2.5"/></g><g class="sp" fill="#fff6b0"><path d="M6 20 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z"/><path d="M130 6 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z"/><path d="M96 -14 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5z"/><path d="M40 -8 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5z"/></g></svg>`+'</div></div><small id="trs"></small>'}
+document.getElementById('trp').textContent='โหวตแล้ว '+pct+'%';
+document.getElementById('trt').style.left='calc(150px + (100% - 150px) * '+go/100+')';
+document.getElementById('cas').classList.toggle('arr',go>=100);
+document.getElementById('trs').textContent=`${v} จาก ${t} คน · ซานต้าถึงปราสาท (90%) ถึงจะเฉลยได้`}
 function voteProgress(){
 if(!cur||!RM||view!=='game'||shown>0)return;
 const ids=new Set(cur.pl.map(x=>x[0])),here=peers().filter(p=>ids.has(p.peer));
@@ -441,6 +478,7 @@ const here2=here.filter(p=>!p.offline||voted.includes(p));
 const el=document.getElementById('vp');
 const need=Math.ceil(here2.length*0.9),enough=here2.length>0&&voted.length>=need;
 if(el)el.textContent=`โหวตแล้ว ${voted.length} จาก ${here2.length} คน (ต้องอย่างน้อย ${need})`;
+trainUpdate(voted.length,here2.length,need);
 const rn=document.getElementById('rn');if(rn)rn.textContent=`โหวตแล้ว ${voted.length} จาก ${here2.length} คน ต้องอย่างน้อย 90% (${need} คน) และหมดเวลา ถึงจะเฉลยได้`;
 const br=document.getElementById('br');if(br)br.disabled=!(timeUp()&&enough);
 if(here2.length&&voted.length===here2.length&&!autoRev){autoRev=true;RM.presence({rev:{id:cur.id,st:1}})}}
