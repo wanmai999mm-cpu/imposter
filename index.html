@@ -136,6 +136,10 @@ input{display:block;width:100%;margin-top:4px;font:inherit;color:var(--snow);bac
 .score .lbar{height:10px;border-radius:5px;background:rgba(255,255,255,.15);margin:4px 0;overflow:hidden}
 .score .lbar i{display:block;height:100%;border-radius:5px;transition:width .8s}
 .score .lg{text-align:center;opacity:.75;font-size:.85rem;margin-top:10px}
+.nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 10px}
+.nav span{padding:8px 14px;border-radius:999px;border:2px solid var(--gold,#ffd66b);background:rgba(0,0,0,.35);font-size:.9rem;cursor:pointer;user-select:none}
+.nav span.bk{background:#1f8f4e;border-color:#fff;font-weight:700}
+.nav span.arm{background:#d2283a;border-color:#fff}
 .botbox{margin:14px 0;padding:10px;border:2px dashed rgba(255,255,255,.4);border-radius:16px;text-align:center}
 .botbox .lnk{display:inline-block;margin:4px 10px;text-decoration:underline;cursor:pointer;font-weight:700}
 .chat .m.empty{text-align:center;opacity:.7}
@@ -289,7 +293,7 @@ ${opt('hint','👀 ตัวปลอมเห็นหมวด',[['yes','เ�
 app.querySelectorAll('select').forEach(e=>e.onchange=()=>s[e.id]=e.value);roomStatus()}
 function howTo(){
 show(`<button class="x">กลับ</button><h1>วิธีเล่น</h1><div class="chat"><div class="ct">🎯 เป้าหมาย</div><p>ทุกคนได้ <b>คำลับ</b> เหมือนกัน ยกเว้น <b>ตัวปลอม</b> ที่ไม่รู้คำ ผลัดกันใบ้ให้เนียน แล้วโหวตจับตัวปลอมให้ได้</p></div>
-<div class="chat"><div class="ct">🎮 ขั้นตอน</div><p>1. คนหนึ่งสร้างห้อง ส่งรหัส 4 ตัวเลขให้เพื่อน<br>2. ทุกคนเลือกที่นั่ง แล้วกดเริ่ม<br>3. กดดูบทบาท ถ้าเห็นคำ แปลว่าเป็นผู้เล่นปกติ ถ้าขึ้นว่าตัวปลอม ต้องเดาคำจากที่คนอื่นใบ้<br>4. ผลัดกันใบ้คนละคำ อย่าตรงเกินจนตัวปลอมเดาได้ และอย่าคลุมเครือจนเพื่อนสงสัยว่าเป็นตัวปลอม<br>5. หมดเวลา กดโหวต เลือกคนที่สงสัย แล้วกดยืนยัน (แก้ไม่ได้)<br>6. ต้องโหวตถึง 90% ถึงเฉลยได้</p></div>
+<div class="chat"><div class="ct">🎮 ขั้นตอน</div><p>1. คนหนึ่งสร้างห้อง ส่งรหัส 4 ตัวเลขให้เพื่อน<br>2. ทุกคนเลือกที่นั่ง แล้วกดเริ่ม<br>3. กดดูบทบาท ถ้าเห็นคำ แปลว่าเป็นผู้เล่นปกติ ถ้าขึ้นว่าตัวปลอม ต้องเดาคำจากที่คนอื่นใบ้<br>4. ผลัดกันใบ้คนละคำ อย่าตรงเกินจนตัวปลอมเดาได้ และอย่าคลุมเครือจนเพื่อนสงสัยว่าเป็นตัวปลอม<br>5. หมดเวลา กดโหวต เลือกคนที่สงสัย แล้วกดยืนยัน (แก้ไม่ได้)<br>6. ต้องโหวตครบทุกคน (เล่น 5 คนขึ้นไปขาดได้ 1 คน) ถึงเฉลยได้ พอครบเวลาจะเหลือแค่ 10 วินาที</p></div>
 <div class="chat"><div class="ct">🏆 แพ้ชนะ</div><p>ผู้เล่นปกติ ชนะถ้าโหวตถูกตัวปลอม<br>ตัวปลอม ชนะถ้าไม่ถูกจับได้</p></div>
 <div class="chat"><div class="ct">🤫 โหมดไร้เสียง</div><p>ไม่มีเสียง ห้ามพูด พิมพ์ใบ้ทีละคนวนกันไปในแชท หลังเฉลยมีบันทึกให้อ่านและวิเคราะห์ว่าใครพิมพ์ผิดสังเกต</p></div>
 <button>เข้าใจแล้ว</button>`,false,home,home)}
@@ -338,7 +342,11 @@ const row=document.createElement('div');row.className='top';
 const b=document.createElement('span');b.className='bd';b.textContent=bd;
 const x=app.querySelector('button.x');
 if(x){x.parentNode.insertBefore(row,x);row.appendChild(x)}else app.insertBefore(row,app.firstChild);
-row.appendChild(b)}
+row.appendChild(b);
+if(mode==='online'&&RM&&view==='game'){const nv=document.createElement('div');nv.className='nav';
+const mk=(t,fn)=>{const e=document.createElement('span'),lab=t;e.textContent=t;e.onclick=()=>{if(e.dataset.arm){clearTimeout(+e.dataset.arm);delete e.dataset.arm;fn();return}
+e.textContent='แตะอีกครั้งเพื่อยืนยัน';e.classList.add('arm');e.dataset.arm=setTimeout(()=>{e.textContent=lab;e.classList.remove('arm');delete e.dataset.arm},3000)};return e};
+{const bk=document.createElement('span');bk.className='bk';bk.textContent='↩ กลับห้องรอ';bk.onclick=()=>{stopClock();lobby()};nv.appendChild(bk)}nv.appendChild(mk('🚪 ออกจากห้อง ไปหน้าแรก',()=>{stopClock();leave()}));row.after(nv)}}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function makeRoom(db){
 let conn=false,offset=0;
@@ -354,7 +362,8 @@ const gone=id=>!!kicks[id]||(all[id]&&typeof all[id].off==='number'&&Date.now()+
 const list=()=>Object.keys(all).sort().filter(id=>id===me||!gone(id)).map(id=>({peer:id,isMe:id===me,sameTab:id===me,offline:typeof(all[id]||{}).off==='number',kind:'viewer',guest:false,presence:all[id]||{}}));
 const assert=()=>{if(left||kicked||!Object.keys(state).length||!conn)return;const n=Date.now();if(n-last<800)return;last=n;mine.onDisconnect().update({off:TS()});mine.set(state)};
 heals.push(assert);
-const lis=base.on('value',sn=>{all=sn.val()||{};if(!all[me]||typeof all[me].off==='number')assert();subs.slice().forEach(f=>f(list()))});
+let swept=false;
+const lis=base.on('value',sn=>{all=sn.val()||{};if(!swept){swept=true;const nw=Date.now()+offset;for(const id of Object.keys(all)){const o=all[id];if(id!==me&&o&&typeof o.off==='number'&&nw-o.off>TTL*2){base.child(id).remove();kref.child(id).remove();delete all[id]}}}if(!all[me]||typeof all[me].off==='number')assert();subs.slice().forEach(f=>f(list()))});
 const kl=kref.on('value',sn=>{kicks=sn.val()||{};if(kicks[me]&&!kicked&&!left){kicked=true;kfn.slice().forEach(f=>f())}subs.slice().forEach(f=>f(list()))});
 const vis=()=>{if(!document.hidden)assert()};
 document.addEventListener('visibilitychange',vis);
@@ -366,7 +375,7 @@ onPeers(fn){subs.push(fn);return()=>{subs=subs.filter(x=>x!==fn)}},
 onKicked(fn){kfn.push(fn)},kick(id){if(id&&id!==me)kref.child(id).set(true)},
 presence(patch){if(kicked)return;for(const k in patch){if(patch[k]===null||patch[k]===undefined)delete state[k];else state[k]=patch[k]}
 mine.onDisconnect().update({off:TS()});mine.set(state)},
-leave(){left=true;state={};subs=[];kfn=[];document.removeEventListener('visibilitychange',vis);const i=heals.indexOf(assert);if(i>=0)heals.splice(i,1);base.off('value',lis);kref.off('value',kl);mine.onDisconnect().cancel();mine.remove();for(const id of Object.keys(bots)){base.child(id).remove();delete bots[id]}}}}}}
+leave(){const lone=!Object.keys(all).some(id=>id!==me&&!id.startsWith('bot')&&!gone(id));left=true;state={};subs=[];kfn=[];document.removeEventListener('visibilitychange',vis);const i=heals.indexOf(assert);if(i>=0)heals.splice(i,1);base.off('value',lis);kref.off('value',kl);mine.onDisconnect().cancel();mine.remove();for(const id of Object.keys(bots)){base.child(id).remove();delete bots[id]}if(lone)db.ref('rooms/'+code).remove()}}}}}
 const roomP=(async()=>{try{firebase.initializeApp(window.FIREBASE_CONFIG);R=makeRoom(firebase.database())}catch(e){R=null}
 return R})();
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -456,7 +465,13 @@ ${opt('time','เวลาคุยก่อนโหวต',[[0,'ไม่จ�
 app.querySelectorAll('select').forEach(e=>e.onchange=()=>{s[e.id]=e.value;pubCfg();lobbyUpdate()});
 const ba=document.getElementById('bota'),bd2=document.getElementById('botd');if(ba)ba.onclick=botAdd;if(bd2)bd2.onclick=botClear;
 if(!botTm)botTm=setInterval(botTick,1500);
+{const cb=app.querySelector('button.alt');if(cb){const ib=document.createElement('button');ib.className='alt';ib.textContent='📨 ส่งลิงก์ชวนเพื่อนเข้าห้อง';ib.onclick=inviteSend;cb.after(ib)}}
 lobbyUpdate()}
+function inviteUrl(){return location.origin+location.pathname+'?room='+encodeURIComponent(ol.code)+(silentMode?'&s=1':'')}
+async function inviteSend(e){const b=e.currentTarget,url=inviteUrl(),text='มาเล่น "ใครคือตัวปลอม" กัน 🎄 ห้อง '+ol.code+(silentMode?' (โหมดไร้เสียง)':'')+' กดลิงก์เข้าห้องได้เลย';
+const say=t=>{b.textContent=t;setTimeout(()=>{b.textContent='📨 ส่งลิงก์ชวนเพื่อนเข้าห้อง'},2200)};
+try{if(navigator.share){await navigator.share({title:'ใครคือตัวปลอม',text,url});return}}catch(er){if(er&&er.name==='AbortError')return}
+try{await navigator.clipboard.writeText(text+'\n'+url);say('คัดลอกลิงก์แล้ว ไปวางใน LINE ได้เลย')}catch(er){window.prompt&&0;say('คัดลอกไม่ได้ ลองกดค้างที่ลิงก์ในแถบ address');}}
 function lobbyUpdate(){
 const sg=document.getElementById('sgrid');if(!sg)return;
 cfgApply();
@@ -492,7 +507,7 @@ for(const id of myBots){const i=cur.pl.findIndex(x=>x[0]===id);if(i<0)continue;c
 const v=bp.presence.vote;if(!botVD[id])botVD[id]=4+Math.random()*8;
 if(!(v&&v.id===cur.id&&v.ok)&&el>=botVD[id]){
 const others=cur.pl.filter(x=>x[0]!==id),fk=others.filter(x=>d.fake.has(cur.pl.indexOf(x))),to=(!d.fake.has(i)&&fk.length&&Math.random()<.5)?rnd(fk):rnd(others);
-RM.botSet(id,{vote:{id:cur.id,to:to[0],ok:1}})}
+RM.botSet(id,{vote:{id:cur.id,to:to[0],ok:1,at:Date.now()}})}
 if(cur.sil&&!(cur.t&&timeUp())){const ti=turnInfo();
 if(ti.peer===id&&botSent[id]!==ti.k&&Date.now()-turnStart>=2500){botSent[id]=ti.k;(botMsgs[id]=botMsgs[id]||[]).push([Date.now(),rnd(BOTSAY)]);RM.botSet(id,{msgs:{id:cur.id,l:botMsgs[id]}})}}}}
 let usedHist=[],scoreHist=[];
@@ -532,8 +547,10 @@ RM.presence({round:{id:Math.max(Date.now(),(prev?prev.id:0)+1),seed:Math.random(
 let tm=null,t0=0,autoRev=false,myVote=null;
 function myNo(){const mp=meP();if(!cur||!cur.pl||!mp)return 0;const i=cur.pl.findIndex(x=>x[0]===mp.peer);return i<0?0:cur.pl[i][2]}
 function rtag(){const n=myNo();return n?`<div class="rtag"><span>คุณคือคนที่ <b>${n}</b> ${av(n)}</span></div>`:''}
-const timeUp=()=>!cur||!cur.t||(Date.now()-t0)/1000>=cur.t;
-const remain=()=>cur&&cur.t?Math.max(0,Math.ceil(cur.t-(Date.now()-t0)/1000)):0;
+let cutAt=0,seenAt={};
+const dl=()=>{let e=t0+cur.t*1000;if(cutAt)e=Math.min(e,cutAt+10000);return e};
+const timeUp=()=>!cur||!cur.t||Date.now()>=dl();
+const remain=()=>cur&&cur.t?Math.max(0,Math.ceil((dl()-Date.now())/1000)):0;
 const mmss=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
 function stopClock(){if(tm){clearInterval(tm);tm=null}}
 function startClock(){stopClock();tm=setInterval(clockTick,500);clockTick()}
@@ -560,7 +577,7 @@ const r=latest();if(r&&r.id>cur.id){adopt(r);return}
 const st=revStage();if(st>shown){shown=st;stopClock();renderReveal();return}
 if(shown===0)voteProgress()}}
 function adopt(r){
-cur=r;shown=0;peek=false;autoRev=false;myVote=null;myLocked=false;confirming=false;myMsgs=[];chatDraft='';lastK=-1;skipDone=-1;turnStart=Date.now();t0=Date.now();view='game';
+cur=r;shown=0;peek=false;autoRev=false;myVote=null;myLocked=false;confirming=false;myMsgs=[];chatDraft='';lastK=-1;skipDone=-1;turnStart=Date.now();t0=Date.now();cutAt=0;seenAt={};view='game';
 SIL=!!r.sil;applySil();
 if(!usedHist.some(h=>h[0]===r.id))usedHist.push([r.id,r.cat,r.wi,r.rs?1:0]);usedHist=usedHist.slice(-200);
 RM.presence({round:r,vote:null,rev:null,msgs:null,hw:usedHist});
@@ -592,7 +609,7 @@ const cf=document.getElementById('cf'),ok=document.getElementById('ok'),no=docum
 if(cf)cf.onclick=()=>{if(myVote&&!(cur.t&&timeUp())){confirming=true;renderVote()}};
 if(no)no.onclick=()=>{confirming=false;renderVote()};
 const b2=document.getElementById('br2');if(b2)b2.onclick=dtap('เฉลยผลโหวต',()=>{if(!b2.disabled)RM.presence({rev:{id:cur.id,st:1}})});
-if(ok)ok.onclick=()=>{if(cur.t&&timeUp()){confirming=false;renderVote();return}myLocked=true;confirming=false;RM.presence({vote:{id:cur.id,to:myVote,ok:1}});renderVote()};
+if(ok)ok.onclick=()=>{if(cur.t&&timeUp()){confirming=false;renderVote();return}myLocked=true;confirming=false;RM.presence({vote:{id:cur.id,to:myVote,ok:1,at:Date.now()}});renderVote()};
 chatWire();clockTick();voteProgress()}
 function trainUpdate(v,t,need){
 const el=document.getElementById('trn');if(!el)return;
@@ -602,17 +619,18 @@ el.innerHTML='<div><b id="trp"></b></div><div class="trk"><div class="zone"><div
 document.getElementById('trp').textContent='โหวตแล้ว '+pct+'%';
 document.getElementById('trt').style.left='calc(150px + (100% - 150px) * '+go/100+')';
 document.getElementById('cas').classList.toggle('arr',go>=100);
-document.getElementById('trs').textContent=`${v} จาก ${t} คน · ซานต้าถึงปราสาท (90%) ถึงจะเฉลยได้ (หัวห้องเฉลยเองได้หลังหมดเวลา)`}
+document.getElementById('trs').textContent=`${v} จาก ${t} คน · ซานต้าถึงปราสาท (ครบทุกคน ขาดได้ 1 คนถ้าเล่น 5 คนขึ้นไป) ถึงจะเฉลยได้ (หัวห้องเฉลยเองได้หลังหมดเวลา)`}
 function voteProgress(){
 if(!cur||!RM||view!=='game'||shown>0)return;
 const ids=new Set(cur.pl.map(x=>x[0])),here=peers().filter(p=>ids.has(p.peer));
 const voted=here.filter(p=>{const v=p.presence.vote;return v&&v.id===cur.id&&v.ok&&ids.has(v.to)&&v.to!==p.peer});
 const here2=here.filter(p=>!p.offline||voted.includes(p));
 const el=document.getElementById('vp');
-const need=Math.ceil(here2.length*0.9),enough=here2.length>0&&voted.length>=need;
+const need=here2.length>=5?here2.length-1:here2.length,enough=here2.length>0&&voted.length>=need;
 if(el)el.textContent='';
+if(cur.t){if(enough){if(!cutAt){const ts=voted.map(p=>{const v=p.presence.vote;return +v.at||(seenAt[p.peer]=seenAt[p.peer]||Date.now())}).sort((a,b)=>a-b);cutAt=Math.min(ts[need-1]||Date.now(),Date.now())}}else cutAt=0}
 trainUpdate(voted.length,here2.length,need);
-const rn=document.getElementById('rn');const hn=enough?'ครบ 90% แล้ว เฉลยได้เมื่อหมดเวลา':(amHost()?'โหวตยังไม่ถึง 90% แต่คุณเป็นหัวห้อง กดเฉลยได้หลังหมดเวลา':'ถ้ามีคนไม่โหวต รอหัวห้องกดเฉลย');
+const rn=document.getElementById('rn');const hn=enough?(cur.t?'โหวตครบแล้ว เวลาเหลือไม่เกิน 10 วินาที แล้วเฉลยได้':'โหวตครบแล้ว'):(amHost()?'โหวตยังไม่ครบ แต่คุณเป็นหัวห้อง กดเฉลยได้หลังหมดเวลา':'ถ้ามีคนไม่โหวต รอหัวห้องกดเฉลย');
 if(rn)rn.textContent=hn;
 const can=timeUp()&&(enough||amHost());['br','br2'].forEach(k=>{const b=document.getElementById(k);if(b)b.disabled=!can});
 if(here2.length&&voted.length===here2.length&&!autoRev){autoRev=true;RM.presence({rev:{id:cur.id,st:1}})}}
@@ -789,6 +807,6 @@ show(`${ctag()}<p>ตัวปลอมคือผู้เล่น</p><div cl
 else{
 show(`${ctag()}<p>คำลับคือ</p><div class="card"><div class="big">${d.word}</div></div><button>จบรอบ กลับหน้าแรก</button>`,true,home)}}
 
-home();
+(()=>{try{const q=new URLSearchParams(location.search),c=(q.get('room')||'').replace(/\D/g,'');if(/^\d{4}$/.test(c)&&q.get('room').length===4){ol.code=c;silentMode=q.get('s')==='1';goOnline();return}}catch(e){}home()})();
 </script>
 </body></html>
